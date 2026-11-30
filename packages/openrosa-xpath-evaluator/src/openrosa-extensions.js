@@ -282,6 +282,12 @@ const openrosaXPathExtensions = function () {
         int(v) {
             return XPR.number(asInteger(v));
         },
+        // TODO DEV-3443: detect self-intersection. Until then always return
+        // false, so `not(intersects(.))` constraints don't block submission.
+        intersects() {
+            if (arguments.length === 0) throw TOO_FEW_ARGS;
+            return XPR.boolean(false);
+        },
         join(delim, ...args) {
             return XPR.string(mapFn(asString, ...args).join(asString(delim)));
         },
