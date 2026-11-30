@@ -19,7 +19,7 @@ module.exports = /** @satisfies {import('esbuild').BuildOptions} */ ({
     chunkNames: 'chunks/[name]-[hash]',
     entryPoints,
     entryNames: '[name]',
-    external: ['crypto', 'libxslt'],
+    external: ['crypto', 'fs', 'libxslt'],
     format: 'esm',
     minify: true,
     outdir: path.resolve(cwd, './public/js/build'),

@@ -27,6 +27,7 @@ export default defineConfig(async () => {
         'url',
         'vite-node',
         'vite',
+        'xslt-polyfill',
     ];
 
     const webDeps = ['language-tags', 'string-direction'];

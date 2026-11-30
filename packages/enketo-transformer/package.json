@@ -74,7 +74,8 @@
         "linkedom": "^0.18.12",
         "string-direction": "0.1.x",
         "undici": "^6.29.1",
-        "xpath-to-css": "^1.2.0"
+        "xpath-to-css": "^1.2.0",
+        "xslt-polyfill": "^1.0.38"
     },
     "devDependencies": {
         "@prettier/sync": "^0.6.1",
