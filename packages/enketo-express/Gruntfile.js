@@ -5,6 +5,10 @@ const sass = require('sass');
 const timeGrunt = require('time-grunt');
 const { resolveSassPackageImport } = require('../../tools/grunt/sass-paths');
 
+// Some Chrome builds turn off native XSLT. Keep it on, so client tests don't
+// wait on the slow xslt-polyfill load.
+const CHROME_XSLT_FLAG = '--enable-features=XSLT';
+
 const dependencyRoots = [
     // Direct, unshared dependencies
     path.resolve(__dirname, './node_modules'),
@@ -256,14 +260,22 @@ module.exports = (grunt) => {
                 singleRun: true,
                 configFile: 'test/client/config/karma.conf.js',
                 customLaunchers: {
+                    ChromeHeadlessXSLT: {
+                        base: 'ChromeHeadless',
+                        flags: [CHROME_XSLT_FLAG],
+                    },
                     ChromeHeadlessDebug: {
                         base: 'ChromeHeadless',
-                        flags: ['--no-sandbox', '--remote-debugging-port=9333'],
+                        flags: [
+                            '--no-sandbox',
+                            '--remote-debugging-port=9333',
+                            CHROME_XSLT_FLAG,
+                        ],
                     },
                 },
             },
             headless: {
-                browsers: ['ChromeHeadless'],
+                browsers: ['ChromeHeadlessXSLT'],
             },
             browsers: {
                 browsers: [

@@ -1,4 +1,8 @@
-import { DOMParser, XPathResult, XSLTProcessor } from 'enketo-transformer/dom';
+import {
+    DOMParser,
+    XPathResult,
+    loadXSLTProcessor,
+} from 'enketo-transformer/dom';
 import type LibXMLJS from 'libxmljs';
 import type { DOM } from './dom/abstract';
 import { NodeTypes } from './dom/shared';
@@ -63,6 +67,8 @@ export const transform: Transform = async (survey) => {
           }
         : {};
 
+    const XSLTProcessor = await loadXSLTProcessor();
+
     const mediaMap = Object.fromEntries(
         Object.entries(media || {}).map((entry) => entry.map(escapeURLPath))
     );
@@ -87,7 +93,12 @@ export const transform: Transform = async (survey) => {
     processBinaryDefaults(xformDoc, mediaMap);
     processItemsets(xformDoc);
 
-    const htmlDoc = xslTransform(xslFormDoc, xformDoc, xsltParams);
+    const htmlDoc = xslTransform(
+        XSLTProcessor,
+        xslFormDoc,
+        xformDoc,
+        xsltParams
+    );
 
     correctHTMLDocHierarchy(htmlDoc);
     correctAction(htmlDoc, 'setgeopoint');
@@ -102,7 +113,7 @@ export const transform: Transform = async (survey) => {
             ? renderMarkdown(htmlDoc, mediaMap)
             : docToString(htmlDoc);
     const xslModelDoc = domParser.parseFromString(xslModel, 'text/xml');
-    const xmlDoc = xslTransform(xslModelDoc, xformDoc);
+    const xmlDoc = xslTransform(XSLTProcessor, xslModelDoc, xformDoc);
 
     correctModelNamespaces(xslModelDoc, xformDoc, xmlDoc);
     replaceMediaSources(xmlDoc, mediaMap);
@@ -130,6 +141,7 @@ interface XSLTParams {
 }
 
 const xslTransform = (
+    XSLTProcessor: new () => DOM.XSLTProcessor,
     xslDoc: DOM.Document,
     xmlDoc: DOM.Document,
     xsltParams: XSLTParams = {} as XSLTParams

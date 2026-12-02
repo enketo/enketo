@@ -185,6 +185,11 @@ jobs:
                     - target: 'Web'
                       node-version: '22.12.0'
                       browser: 'Chromium'
+                    # Uses xslt-polyfill instead of native XSLT
+                    - target: 'Web'
+                      node-version: '22.12.0'
+                      browser: 'Chromium'
+                      xslt: 'polyfill'
                     - target: 'Web'
                       node-version: '22.12.0'
                       browser: 'WebKit'
@@ -224,7 +229,7 @@ jobs:
             - if: ${{ matrix.node-version == '22.12.0' && matrix.target == 'Web' && matrix.browser == 'WebKit' }}
               run: 'yarn playwright install-deps'
 
-            - run: 'ENV=${{ matrix.target }} BROWSER=${{ matrix.browser }} yarn workspace enketo-transformer test'
+            - run: "ENV=${{ matrix.target }} BROWSER=${{ matrix.browser }} XSLT_POLYFILL=${{ matrix.xslt == 'polyfill' }} yarn workspace enketo-transformer test"
 
             - if: github.event_name == 'release' && github.event.action == 'published' && startsWith(github.ref, 'refs/tags/enketo-transformer/') && matrix.target == 'Node' && matrix.node-version == '22.12.0'
               run: yarn workspace enketo-transformer publish

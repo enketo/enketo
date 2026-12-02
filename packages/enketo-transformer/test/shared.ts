@@ -23,7 +23,11 @@ if (ENV === 'node') {
     const playwright = await import('playwright');
     const browserType = playwright[BROWSER];
 
+    // Chromium only: runs the suite through `xslt-polyfill`.
+    const isXSLTPolyfill = process.env.XSLT_POLYFILL === 'true';
+
     const browser = await browserType.launch({
+        args: isXSLTPolyfill ? ['--disable-features=XSLT'] : undefined,
         firefoxUserPrefs: BROWSER === 'firefox' ? firefoxUserPrefs : undefined,
     });
 
@@ -79,6 +83,13 @@ if (ENV === 'node') {
 
         await page.goto(url);
         await page.waitForFunction(() => typeof enketo !== 'undefined');
+
+        if (
+            isXSLTPolyfill &&
+            (await page.evaluate(() => 'XSLTProcessor' in globalThis))
+        ) {
+            throw new Error('Native XSLT is still enabled');
+        }
 
         isLoading = false;
 

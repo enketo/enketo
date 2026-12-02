@@ -234,7 +234,7 @@ Set Content Security Policy (CSP) headers in express. Default is disabled. When 
 
 - `enabled`: Default is `false`. Set to `true` to enable CSP headers.
 - `report only`: Default is `false`. Set to `true` to report, but not enforce, CSP.
-- `value`: Default is `null`. Set to a custom value to override default CSP value.
+- `value`: Default is `null`. Set to a custom value to override default CSP value. A custom `script-src` should include `'wasm-unsafe-eval'`, which form preview by URL needs in browsers without native XSLT support.
 
 ## csrf cookie name
 
