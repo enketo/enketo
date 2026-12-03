@@ -35,3 +35,6 @@ export class XSLTProcessor {
         return this.stylesheet.apply(xmlDoc as Document, this.parameters);
     }
 }
+
+/** @package */
+export const loadXSLTProcessor = async () => XSLTProcessor;

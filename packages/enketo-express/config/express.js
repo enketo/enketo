@@ -157,8 +157,9 @@ if (hsts && hsts.seconds !== 0) {
     securityHeaders['Strict-Transport-Security'] = hstsDirectives.join('; ');
 }
 // No inline scripts, so injected markup (e.g. form SVGs) cannot run code.
+// 'wasm-unsafe-eval' only allows WebAssembly (the XSLT polyfill), not JS eval.
 const defaultCSP =
-    "default-src 'self' blob:; script-src 'self'; style-src 'self' 'unsafe-inline' data:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'";
+    "default-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' data:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'";
 const csp = app.get('csp');
 if (csp && csp.enabled) {
     const cspHeader = csp['report only']

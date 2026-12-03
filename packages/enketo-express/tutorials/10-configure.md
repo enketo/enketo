@@ -234,7 +234,7 @@ Set Content Security Policy (CSP) headers in express. Default is disabled. When 
 
 - `enabled`: Default is `false`. Set to `true` to enable CSP headers.
 - `report only`: Default is `false`. Set to `true` to report, but not enforce, CSP.
-- `value`: Default is `null`. Set to a custom value to override default CSP value.
+- `value`: Default is `null`. Set to a custom value to override default CSP value. A custom `script-src` should include `'wasm-unsafe-eval'`, which form preview by URL needs in browsers without native XSLT support.
 
 The default policy does not allow inline scripts or `data:` scripts. Enketo itself doesn't need them, so avoid adding `'unsafe-inline'` to a custom `value`. Third-party services (e.g. analytics, Google Maps) only need their origins added.
 
