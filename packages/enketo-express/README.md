@@ -49,20 +49,6 @@ Tests can be run in watch mode for [TDD](https://en.wikipedia.org/wiki/Test-driv
 - client: `yarn workspace enketo-express run test-watch-client`
 - server: `yarn workspace enketo-express run test-watch-server`
 
-#### Debugging test watch mode in VSCode
-
-Basic usage:
-
-1. Go to VSCode's "Run and Debug" panel
-2. Select "Test client (watch + debug)" or "Test server (watch + debug)"
-3. Click the play button
-
-Optionally, you can add a keyboard shortcut to select launch tasks:
-
-1. Open the keyboard shortcuts settings (cmd+k cmd+s on Mac, ctrl+k ctrl+s on other OSes)
-2. Search for `workbench.action.debug.selectandstart`
-3. Click the + button to add your preferred keybinding keybinding
-
 ### How to enable debug logs
 
 Enketo uses the npm `debug` module. All debug statements are prefixed with `enketo:` and will not appear unless the environment variable is set. To enable debugging logs for enketo specifically, set `DEBUG` as follows:
