@@ -114,13 +114,8 @@ function getManifest(survey) {
  * @return { Promise<string> } promise resolving with max size stringified number
  */
 function getMaxSize(survey) {
-    // Using survey.xformUrl is non-standard but the only way for previews served from `?form=URL`.
-    const submissionUrl = survey.openRosaServer
-        ? getSubmissionUrl(survey.openRosaServer)
-        : survey.info.downloadUrl;
-
     const options = {
-        url: submissionUrl,
+        url: getSubmissionUrl(survey.openRosaServer),
         auth: survey.credentials,
         headers: {
             cookie: survey.cookie,
