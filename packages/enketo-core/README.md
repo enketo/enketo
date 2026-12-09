@@ -187,22 +187,8 @@ Note: running tests updates the coverage badge in README.md, but these changes s
 - When creating new functions/Classes, make sure to describe them with JSDoc comments.
 - JavaScript style see [ESLint](./eslintrc.json) config files. The check is added to the grunt `test` task. You can also manually run `grunt eslint:fix` to fix style issues.
 - Testing is done with Mocha and Karma (all: `grunt karma`, headless: `grunt karma:headless`, browsers: `grunt karma:browsers`)
-- Tests can be run in watch mode for [TDD](https://en.wikipedia.org/wiki/Test-driven_development) workflows with `yarn run test-watch`, and support for debugging in [VSCode](https://code.visualstudio.com/) is provided. For instructions see [Debugging test watch mode in VSCode](./#debugging-test-watch-mode-in-vscode) below
+- Tests can be run in watch mode for [TDD](https://en.wikipedia.org/wiki/Test-driven_development) workflows with `yarn run test-watch`
 - When making a pull request, please add tests where relevant
-
-#### Debugging test watch mode in VSCode
-
-Basic usage:
-
-1. Go to VSCode's "Run and Debug" panel
-2. Select "Test (watch + debug)"
-3. Click the play button
-
-Optionally, you can add a keyboard shortcut to select launch tasks:
-
-1. Open the keyboard shortcuts settings (cmd+k cmd+s on Mac, ctrl+k ctrl+s on other OSes)
-2. Search for `workbench.action.debug.selectandstart`
-3. Click the + button to add your preferred keybinding keybinding
 
 ### Notes for CSS Developers
 
