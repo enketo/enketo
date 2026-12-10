@@ -56,9 +56,7 @@ const INSTANCE_URL = settings.enketoId
     : null;
 const MAX_SIZE_URL = settings.enketoId
     ? `${settings.basePath}/submission/max-size/${settings.enketoId}`
-    : `${settings.basePath}/submission/max-size/?xformUrl=${encodeURIComponent(
-          settings.xformUrl
-      )}`;
+    : null;
 
 /**
 /**
@@ -374,6 +372,11 @@ function _divideIntoBatches(fileSizes, limit) {
  * @return { Promise } a Promise that resolves with the provided survey object with added maxSize property if successful
  */
 function getMaximumSubmissionSize(survey) {
+    // Without an Enketo ID (e.g. preview by URL) there's no form server to ask.
+    if (!MAX_SIZE_URL) {
+        return Promise.resolve(survey);
+    }
+
     // TODO: add 5 sec timeout?
     return fetch(MAX_SIZE_URL)
         .then((response) => response.json())

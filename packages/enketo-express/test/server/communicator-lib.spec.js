@@ -143,14 +143,12 @@ describe('Communicator Library', () => {
     describe('getMaxSize function', () => {
         it('should resolve with maximum accepted submission size', (done) => {
             const survey = {
-                info: {
-                    downloadUrl: 'https://testserver.com/foo',
-                },
+                openRosaServer: 'https://testserver.com/foo',
                 credentials: { bearer: 'qwerty' },
                 cookie: 'abc',
             };
             nock('https://testserver.com')
-                .intercept('/foo', 'head')
+                .intercept('/foo/submission', 'head')
                 .reply(200, {}, { 'x-openrosa-accept-content-length': '1024' });
 
             communicator.getMaxSize(survey).then((response) => {

@@ -10,6 +10,7 @@ const chai = require('chai');
 const request = require('supertest');
 const sinon = require('sinon');
 const app = require('../../config/express');
+const communicator = require('../../app/lib/communicator');
 const mediaLib = require('../../app/lib/media');
 const surveyModel = require('../../app/models/survey-model');
 const instanceModel = require('../../app/models/instance-model');
@@ -212,6 +213,50 @@ describe('Submissions', () => {
                     cachedAttachments
                 );
             });
+        });
+    });
+
+    describe('max-size', () => {
+        /** @type {import('sinon').SinonStub} */
+        let getMaxSizeStub;
+
+        beforeEach(() => {
+            getMaxSizeStub = sandbox
+                .stub(communicator, 'getMaxSize')
+                .resolves('1024');
+        });
+
+        it('asks the form server of an existing Enketo ID', async () => {
+            const { body } = await request(app)
+                .get(`/submission/max-size/${enketoId}`)
+                .expect(200);
+
+            expect(body).to.deep.equal({ maxSize: '1024' });
+            expect(getMaxSizeStub).to.have.been.calledOnce;
+            expect(getMaxSizeStub.firstCall.args[0].openRosaServer).to.equal(
+                validServer
+            );
+        });
+
+        it('does not request an xformUrl without an Enketo ID', async () => {
+            await request(app)
+                .get('/submission/max-size/')
+                .query({ xformUrl: 'http://127.0.0.1:1/' })
+                .expect(405);
+
+            expect(getMaxSizeStub).not.to.have.been.called;
+        });
+
+        it('ignores an xformUrl with an Enketo ID', async () => {
+            await request(app)
+                .get(`/submission/max-size/${enketoId}`)
+                .query({ xformUrl: 'http://127.0.0.1:1/' })
+                .expect(200);
+
+            const [survey] = getMaxSizeStub.firstCall.args;
+
+            expect(survey.openRosaServer).to.equal(validServer);
+            expect(survey).not.to.have.property('info');
         });
     });
 });
