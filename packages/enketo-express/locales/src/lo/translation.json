@@ -320,7 +320,7 @@
         }
     },
     "home": {
-        "msg": "__appTitle__ ກຳລັງທຳງານຢູ່! ກະລຸນາເຂົ້າໃຂ້ ຟອມ KeptData ຈາກເຊີເວີ້ຂອງທ່ານ"
+        "msg": "__appTitle__ ກຳລັງທຳງານຢູ່! ກະລຸນາເຂົ້າໃຂ້ ຟອມ KeptData ຈາກ __serverName__ ຂອງທ່ານ"
     },
     "imagemap": {
         "svgNotFound": "ຮູບ SVG ບໍ່ພົບເຫັນ"
