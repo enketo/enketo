@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<h:html xmlns="http://www.w3.org/2002/xforms" xmlns:ev="http://www.w3.org/2001/xml-events" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:jr="http://openrosa.org/javarosa" xmlns:orx="http://openrosa.org/xforms" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <h:head>
+    <h:title>Time defaults</h:title>
+    <model>
+      <instance>
+        <data id="time-default">
+          <time_a>09:00:00</time_a>
+          <time_b>9:30</time_b>
+          <rep jr:template="">
+            <rep_time>10:15:00</rep_time>
+          </rep>
+          <meta>
+            <instanceID/>
+          </meta>
+        </data>
+      </instance>
+      <bind nodeset="/data/time_a" type="time"/>
+      <bind nodeset="/data/time_b" type="time"/>
+      <bind nodeset="/data/rep/rep_time" type="time"/>
+      <bind calculate="concat('uuid:', uuid())" nodeset="/data/meta/instanceID" readonly="true()" type="string"/>
+    </model>
+  </h:head>
+  <h:body>
+    <input ref="/data/time_a">
+      <label>Time A</label>
+    </input>
+    <input ref="/data/time_b">
+      <label>Time B</label>
+    </input>
+    <group ref="/data/rep">
+      <label>Repeat</label>
+      <repeat nodeset="/data/rep">
+        <input ref="/data/rep/rep_time">
+          <label>Repeat time</label>
+        </input>
+      </repeat>
+    </group>
+  </h:body>
+</h:html>

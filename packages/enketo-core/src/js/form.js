@@ -18,6 +18,7 @@ import {
 } from './dom-utils';
 import { initTimeLocalization } from './format';
 import inputHelper from './input';
+import types from './types';
 import repeatModule from './repeat';
 import tocModule from './toc';
 import pageModule from './page';
@@ -740,9 +741,21 @@ Form.prototype.setAllVals = function ($group, groupIndex) {
                     .indexOf(element);
                 const control = that.input.find(name, index);
                 if (control) {
+                    const xmlType = that.input.getXmlType(control);
+
+                    // XForm defaults skip type conversion, so a time like
+                    // "09:00" (no timezone) would fail validation.
+                    if (xmlType === 'time') {
+                        const converted = types.time.convert(value);
+                        if (converted) {
+                            element.textContent = converted;
+                            value = converted;
+                        }
+                    }
+
                     that.input.setVal(control, value, null);
                     if (
-                        that.input.getXmlType(control) === 'binary' &&
+                        xmlType === 'binary' &&
                         value.startsWith('jr://') &&
                         element.getAttribute('src')
                     ) {
