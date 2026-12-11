@@ -3,11 +3,10 @@ import store from './store';
 import utils from './utils';
 
 function recordsToZip(enketoId, formTitle) {
-    let folder;
-    let folderName;
     const failures = [];
     const tasks = [];
     const meta = [];
+    const folderNames = new Set();
     const name = formTitle || enketoId;
     const zip = new JSZip();
 
@@ -26,11 +25,14 @@ function recordsToZip(enketoId, formTitle) {
                                 .then((record) => {
                                     const failedFiles = [];
                                     let folderMeta;
-                                    folderName = `${name}_${_formatDate(
-                                        record.created
-                                    )}`;
+                                    const folderName = _getUniqueFolderName(
+                                        `${name}_${_formatDate(
+                                            record.created
+                                        )}`,
+                                        folderNames
+                                    );
                                     // create folder
-                                    folder = zip.folder(folderName);
+                                    const folder = zip.folder(folderName);
                                     // add XML file to folder
                                     folder.file(
                                         'submission.xml',
@@ -104,6 +106,25 @@ function recordsToZip(enketoId, formTitle) {
                 return blob;
             }
         });
+}
+
+/**
+ * Records created in the same second get the same base name, so add a `_2`,
+ * `_3`… suffix to stop them overwriting each other's files.
+ *
+ * @param {string} baseName
+ * @param {Set<string>} usedNames - the returned name is added to it
+ * @return {string}
+ */
+function _getUniqueFolderName(baseName, usedNames) {
+    let folderName = baseName;
+
+    for (let i = 2; usedNames.has(folderName); i += 1) {
+        folderName = `${baseName}_${i}`;
+    }
+    usedNames.add(folderName);
+
+    return folderName;
 }
 
 function _formatDate(date) {
