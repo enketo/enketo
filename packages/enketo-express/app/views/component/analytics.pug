@@ -1,4 +1,7 @@
+//- Settings go in data attributes, since CSP bans inline scripts
+- var analyticsSrc = `${basePath}${offlinePath || ''}/js/build/enketo-analytics.js`
 if (analytics === 'google' && googleAnalytics.measurementId )
-	include google-analytics
+  script(async src=`https://www.googletagmanager.com/gtag/js?id=${googleAnalytics.measurementId}`)
+  script#analytics(type="module", src=analyticsSrc, data-service="google", data-measurement-id=googleAnalytics.measurementId)
 else if (analytics === 'piwik' && piwikAnalytics.trackerUrl && (typeof piwikAnalytics.siteId === 'number' || typeof piwikAnalytics.siteId === 'string') )
-	include piwik-analytics
+  script#analytics(type="module", src=analyticsSrc, data-service="piwik", data-tracker-url=piwikAnalytics.trackerUrl, data-site-id=piwikAnalytics.siteId)
