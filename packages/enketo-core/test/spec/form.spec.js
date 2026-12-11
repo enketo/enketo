@@ -1156,6 +1156,45 @@ describe('validation', () => {
         });
     });
 
+    describe('with time default values', () => {
+        /** @type {Form} */
+        let form;
+
+        beforeEach(() => {
+            form = loadForm('time-default.xml');
+            form.init();
+        });
+
+        it('passes on first validation', async () => {
+            expect(await form.validate()).to.equal(true);
+        });
+
+        it('stores defaults with a timezone offset', () => {
+            // Tests run in America/Phoenix (UTC-7, no DST)
+            expect(form.model.node('/data/time_a').getVal()).to.equal(
+                '09:00:00.000-07:00'
+            );
+            expect(form.model.node('/data/time_b').getVal()).to.equal(
+                '09:30:00.000-07:00'
+            );
+        });
+
+        it('shows defaults as local time in the input', () => {
+            const input = form.view.html.querySelector('[name="/data/time_b"]');
+
+            expect(input.value).to.equal('09:30');
+        });
+
+        it('passes on first validation after adding a repeat', async () => {
+            form.view.$.find('.add-repeat-btn').click();
+
+            expect(form.model.node('/data/rep/rep_time', 1).getVal()).to.equal(
+                '10:15:00.000-07:00'
+            );
+            expect(await form.validate()).to.equal(true);
+        });
+    });
+
     // These tests were a real pain to write because of the need to change a global config property.
     describe('with validateContinuously', () => {
         const B = '[name="/data/b"]';
