@@ -75,7 +75,7 @@
             "msg": "Váš prehliadač nepodporuje offline spustenie aplikácie. Môžete pokračovať na prieskum bez využitia tejto funkcie, alebo sa pozrite na možností pre riešenie tohto problému.",
             "negButton": "Použi",
             "posButton": "Zobraziť možnosti",
-            "refresh": "Tento formulár už nie je možné spustiť offline. Pre vyriešenie problému skúste obnoviť stránku. "
+            "refresh": "Tento formulár už nie je možné spustiť offline. Pre vyriešenie problému skúste obnoviť stránku."
         },
         "queuesubmissionsuccess": {
             "msg": "__recordNames__ bol úspešne odoslaný",
@@ -118,7 +118,7 @@
         },
         "thanks": {
             "heading": "Ďakujeme za účasť!",
-            "msg": "Toto okno môže byť teraz zavreté. ",
+            "msg": "Toto okno môže byť teraz zavreté.",
             "msgTaken": "Tento prieskum ste už dokončili."
         },
         "validationerror": {
@@ -341,8 +341,8 @@
         "ka": "Gruzínčina",
         "km": "Khmérčina",
         "lo": "Laoština",
-        "nl": "Holandčina ",
-        "no": "Nórčina ",
+        "nl": "Holandčina",
+        "no": "Nórčina",
         "pa": "Pandžábčina",
         "pl": "Poľština",
         "pt": "Portugalčina",
@@ -383,7 +383,7 @@
             "heading": "Zadajte dáta"
         },
         "login": {
-            "heading": "Zadajte prihlasovacie údaje pre __server__ ",
+            "heading": "Zadajte prihlasovacie údaje pre __server__",
             "password": "Heslo",
             "remember": "Zapamätať na tomto počítači",
             "submit": "Odoslať",

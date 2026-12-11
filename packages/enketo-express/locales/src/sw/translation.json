@@ -133,7 +133,7 @@
         },
         "xpatherror": {
             "heading": "Formula iko na kosa",
-            "msg": "Kuna kosa kwenye fomula la uchambuzi. Tafadhali wasiliana nasi ututumie kosa hili kupitia __emailLink__ "
+            "msg": "Kuna kosa kwenye fomula la uchambuzi. Tafadhali wasiliana nasi ututumie kosa hili kupitia __emailLink__"
         }
     },
     "audioRecording": {
@@ -237,7 +237,7 @@
         "required": "Jibu la kipengee hiki linahitajika"
     },
     "contact": {
-        "admin": "Tafadhali wasiliana na msimamizi wa utafiti huu. ",
+        "admin": "Tafadhali wasiliana na msimamizi wa utafiti huu.",
         "support": "Tafadhali wasiliana na wasaidizi kupitia __supportEmail__ ."
     },
     "drawwidget": {
@@ -397,7 +397,7 @@
     "record-list": {
         "export": "Hamisha",
         "msg1": "Rekodi zimehifadhiwa ndani ya kivinjari wavuti mpaka ziwasilishwe kwenye seva (hata ukizima tarakilishi yako au utoke kwenye mtandao).",
-        "msg2": "Rekodi zote zilizo kwenye foleni isipokuwa rasimu __icon__,zitawasilishwa moja kwa moja, kila dakika 5 kivinjari wavuti ikifungiliwa na kukiwa na mtandao. ",
+        "msg2": "Rekodi zote zilizo kwenye foleni isipokuwa rasimu __icon__,zitawasilishwa moja kwa moja, kila dakika 5 kivinjari wavuti ikifungiliwa na kukiwa na mtandao.",
         "msg2-nodraft": "",
         "msg3": "Kulazimisha upakiaji kati ya majaribio moja kwa moja, bonyeza kitufe la kupakia.",
         "norecords": "Hakuna rekodi kwa foleni",

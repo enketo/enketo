@@ -255,7 +255,7 @@
         "encryptionnotsupported": "Kjo formë kërkon kriptimin e regjistrave lokale. Fatkeqësisht, kjo nuk mbështetet nga shfletuesi juaj. Ju rekomandojmë të kaloni në një shfletues modern.",
         "formloadfailed": "",
         "instancenotfound": "Regjistri nuk ekziston. Ndoshta ka skaduar.",
-        "invalidediturl": "URL për redaktim e pavlefshme ",
+        "invalidediturl": "URL për redaktim e pavlefshme",
         "loadfailed": "Nuk mund të ngarkoj __resource__",
         "notfoundinformlist": "",
         "pagenotfound": "Faqja nuk gjet",
