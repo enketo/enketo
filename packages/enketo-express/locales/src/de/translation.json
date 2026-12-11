@@ -85,7 +85,7 @@
             "msg": "__recordName__ wurde geladen"
         },
         "recordnotfound": {
-            "msg": "Datensatz konnte nicht abgerufen werden oder enthielt keine Daten. "
+            "msg": "Datensatz konnte nicht abgerufen werden oder enthielt keine Daten."
         },
         "recordsavesuccess": {
             "draftmsg": "Datensatz als Entwurf gespeichert.",
@@ -345,7 +345,7 @@
         "no": "Norwegisch",
         "pa": "Pandschabi",
         "pl": "Polnisch",
-        "pt": "Portugiesisch ",
+        "pt": "Portugiesisch",
         "ro": "Rumänisch",
         "ru": "Russisch",
         "sk": "Slowakisch",
@@ -383,7 +383,7 @@
             "heading": "Werte eingeben"
         },
         "login": {
-            "heading": "Geben Sie Ihre Anmeldeinformationen für __server__ ein ",
+            "heading": "Geben Sie Ihre Anmeldeinformationen für __server__ ein",
             "password": "Passwort",
             "remember": "Diesen Computer merken",
             "submit": "Senden",

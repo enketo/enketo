@@ -46,7 +46,7 @@
             "unsavedmsg": ""
         },
         "gotonotfound": {
-            "msg": "Không tìm thấy câu hỏi \"1__path__\" trong biểu mẫu. Xem lại tham chiếu đến câu hỏi này "
+            "msg": "Không tìm thấy câu hỏi \"1__path__\" trong biểu mẫu. Xem lại tham chiếu đến câu hỏi này"
         },
         "loaderror": {
             "editadvice": "Không nên sửa bản ghi này cho đến khi vấn đề được giải quyết",
@@ -107,7 +107,7 @@
             "authrequiredmsg": "Yêu cầu xác thực. Xin xác nhận __here__ trong một cửa sổ trình duyệt khác và thử lại lần nữa.",
             "fnfmsg": [
                 "Các tệp tin sau đây không thể lấy lại được: __failedFiles__. Việc gởi thông tin đi trước đó đã thành công mà không có những tệp tin này.",
-                "Xin liên hệ __supportEmail__ để báo cáo lỗi và nếu có thể hãy giải thích làm thế nào vấn đề có thể cải thiện được. "
+                "Xin liên hệ __supportEmail__ để báo cáo lỗi và nếu có thể hãy giải thích làm thế nào vấn đề có thể cải thiện được."
             ],
             "heading": "Việc gửi đi bị lỗi"
         },
@@ -370,7 +370,7 @@
                 "heading": "Vì sao không thương xót gì đến những phiên bản lạc hậu IE?",
                 "msg": "Chúng tôi hiểu rằng một số người, đặc biệt là những người làm trong các môi trường văn phòng lớn, không có cơ hội sử dụng các trình duyệt tốt nhất và mới nhất. Vì chúng tôi biết web rất tuyệt vời với các công cụ phù hợp, chúng tôi rất thông cảm những người sử dụng  trong tình huống kém may mắn đó. Thông thường, chúng tôi cố gắng cung cấp sự hỗ trợ cho cả những trình duyệt lỗi thời. Nhưtng, lý do mà Enketo tồn tại là nó có những đặc tính công nghệ tiên tiến nhất. Rất tiếc, những người sử dụng các trình duyệt cũ, do đó, không có sự may mắn đó."
             },
-            "msg1": "Ồ! Xin lỗi, bạn nên gửi tại đây bởi vì trình duyệt của bạn đã lỗi thời hoặc có lẽ đã bị khóa một số thuộc tính do sử dụng chế độ 'trình duyệt cá nhân' ",
+            "msg1": "Ồ! Xin lỗi, bạn nên gửi tại đây bởi vì trình duyệt của bạn đã lỗi thời hoặc có lẽ đã bị khóa một số thuộc tính do sử dụng chế độ 'trình duyệt cá nhân'",
             "msg2": "Nếu bạn đang dùng một trình duyệt đã lỗi thời, chúng tôi khuyên bạn nâng cấp lên một phiên bản mới  hơn, là một trong số các trình duyệt hiện đại nhiều tính năng vượt trội như sau:"
         },
         "offline": {
