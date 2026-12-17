@@ -89,7 +89,10 @@
         "public/js/src/enketo-webform.js",
         "public/js/src/enketo-webform-edit.js",
         "public/js/src/enketo-webform-view.js",
-        "public/js/src/enketo-offline-fallback.js"
+        "public/js/src/enketo-offline-fallback.js",
+        "public/js/src/enketo-webform-redirect.js",
+        "public/js/src/enketo-redirect-ie.js",
+        "public/js/src/enketo-analytics.js"
     ],
     "engines": {
         "node": ">=20 <23",

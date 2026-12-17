@@ -35,10 +35,8 @@ module.exports = (config) => {
         // list of files to exclude
         exclude: [
             'public/js/src/module/offline-app-worker-partial.js',
-            'public/js/src/enketo-offline-fallback.js',
-            'public/js/src/enketo-webform-edit.js',
-            'public/js/src/enketo-webform-view.js',
-            'public/js/src/enketo-webform.js',
+            // Entry points run on load (redirects, analytics), so skip them all
+            'public/js/src/enketo-*.js',
         ],
 
         // preprocess matching files before serving them to the browser
