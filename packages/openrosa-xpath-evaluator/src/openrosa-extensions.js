@@ -1,5 +1,5 @@
 const { BlankDate, getTimezoneOffsetAsTime } = require('./date-extensions');
-const { asGeopoints, area, distance } = require('./geo');
+const { asGeopoints, area, distance, geofence } = require('./geo');
 const digest = require('./digest');
 const { randomToken } = require('./random-token');
 const {
@@ -270,6 +270,11 @@ const openrosaXPathExtensions = function () {
             if (arguments.length < 2)
                 throw new Error('format-date() :: not enough args');
             return XPR.string(formatDate(date, format));
+        },
+        geofence(point, shape) {
+            if (arguments.length < 2) throw TOO_FEW_ARGS;
+            if (arguments.length > 2) throw TOO_MANY_ARGS;
+            return XPR.boolean(geofence(asString(point), asGeopoints(shape)));
         },
         if(con, a, b) {
             return asBoolean(con) ? a : b;
