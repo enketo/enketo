@@ -7,6 +7,8 @@
         <data id="time-default">
           <time_a>09:00:00</time_a>
           <time_b>9:30</time_b>
+          <datetime_a>2024-01-01T09:00:00</datetime_a>
+          <time_check/>
           <rep jr:template="">
             <rep_time>10:15:00</rep_time>
           </rep>
@@ -15,8 +17,18 @@
           </meta>
         </data>
       </instance>
+      <instance id="choices">
+        <root>
+          <item>
+            <name>converted</name>
+            <label>Converted</label>
+          </item>
+        </root>
+      </instance>
       <bind nodeset="/data/time_a" type="time"/>
       <bind nodeset="/data/time_b" type="time"/>
+      <bind nodeset="/data/datetime_a" type="dateTime"/>
+      <bind nodeset="/data/time_check" type="string"/>
       <bind nodeset="/data/rep/rep_time" type="time"/>
       <bind calculate="concat('uuid:', uuid())" nodeset="/data/meta/instanceID" readonly="true()" type="string"/>
     </model>
@@ -28,6 +40,16 @@
     <input ref="/data/time_b">
       <label>Time B</label>
     </input>
+    <input ref="/data/datetime_a">
+      <label>Datetime A</label>
+    </input>
+    <select1 ref="/data/time_check">
+      <label>Time A is <output value=" /data/time_a "/></label>
+      <itemset nodeset="instance('choices')/root/item[contains( /data/time_a , '.000')]">
+        <value ref="name"/>
+        <label ref="label"/>
+      </itemset>
+    </select1>
     <group ref="/data/rep">
       <label>Repeat</label>
       <repeat nodeset="/data/rep">

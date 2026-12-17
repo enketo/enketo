@@ -18,7 +18,6 @@ import {
 } from './dom-utils';
 import { initTimeLocalization } from './format';
 import inputHelper from './input';
-import types from './types';
 import repeatModule from './repeat';
 import tocModule from './toc';
 import pageModule from './page';
@@ -479,6 +478,10 @@ Form.prototype.init = function () {
             this.all = {};
         }
 
+        // after repeats.init, as it adds repeat instances with raw defaults,
+        // but before output.init and itemset.init
+        this.convertDefaults();
+
         // after repeats.init, but before itemset.init
         this.output.init();
 
@@ -705,6 +708,37 @@ Form.prototype.replaceChoiceNameFn = function (
 };
 
 /**
+ * XForm defaults skip type conversion, so times and dateTimes without a
+ * timezone would fail validation. It sends no DataUpdate event, so run it
+ * before anything reads the values.
+ *
+ * @param {Element} [group] - only convert values of controls in this element
+ */
+Form.prototype.convertDefaults = function (group = this.view.html) {
+    // Keyed by path, as each repeat instance has its own control.
+    const xmlTypes = new Map();
+
+    group.querySelectorAll('[data-type-xml]').forEach((control) => {
+        const xmlType = this.input.getXmlType(control);
+        if (xmlType === 'time' || xmlType === 'datetime') {
+            xmlTypes.set(this.input.getName(control), xmlType);
+        }
+    });
+
+    xmlTypes.forEach((xmlType, name) => {
+        const node = this.model.node(name);
+
+        node.getElements().forEach((element) => {
+            const converted = node.convert(element.textContent, xmlType);
+            // Empty means invalid, so keep the original for validation to flag.
+            if (converted) {
+                element.textContent = converted;
+            }
+        });
+    });
+};
+
+/**
  * Uses current state of model to set all the values in the form.
  * Since not all data nodes with a value have a corresponding input element,
  * we cycle through the HTML form elements and check for each form element whether data is available.
@@ -741,21 +775,9 @@ Form.prototype.setAllVals = function ($group, groupIndex) {
                     .indexOf(element);
                 const control = that.input.find(name, index);
                 if (control) {
-                    const xmlType = that.input.getXmlType(control);
-
-                    // XForm defaults skip type conversion, so a time like
-                    // "09:00" (no timezone) would fail validation.
-                    if (xmlType === 'time') {
-                        const converted = types.time.convert(value);
-                        if (converted) {
-                            element.textContent = converted;
-                            value = converted;
-                        }
-                    }
-
                     that.input.setVal(control, value, null);
                     if (
-                        xmlType === 'binary' &&
+                        that.input.getXmlType(control) === 'binary' &&
                         value.startsWith('jr://') &&
                         element.getAttribute('src')
                     ) {
@@ -1198,6 +1220,7 @@ Form.prototype.setEventHandlers = function () {
         const $clone = $(event.target);
 
         // Set template-defined static defaults of added repeats in Form, setAllVals does not trigger change event
+        this.convertDefaults(event.target);
         this.setAllVals($clone, event.detail.repeatIndex);
 
         // Initialize calculations, relevant, itemset, required, output inside that repeat.

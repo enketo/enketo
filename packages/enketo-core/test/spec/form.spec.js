@@ -1177,6 +1177,21 @@ describe('validation', () => {
             expect(form.model.node('/data/time_b').getVal()).to.equal(
                 '09:30:00.000-07:00'
             );
+            expect(form.model.node('/data/datetime_a').getVal()).to.equal(
+                '2024-01-01T09:00:00-07:00'
+            );
+        });
+
+        it('uses converted defaults in outputs and choice filters', () => {
+            expect(
+                form.view.html.querySelector('.or-output').textContent
+            ).to.equal('09:00:00.000-07:00');
+            // The only choice is filtered to a converted time (with ".000").
+            expect(
+                form.view.$.find(
+                    ':not(.itemset-template) > input:radio[data-name="/data/time_check"]'
+                ).length
+            ).to.equal(1);
         });
 
         it('shows defaults as local time in the input', () => {
