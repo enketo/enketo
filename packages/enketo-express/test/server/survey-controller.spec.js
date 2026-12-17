@@ -38,13 +38,52 @@ describe('Survey Controller', () => {
         const INLINE_HANDLER = /<[^>]+\son[a-z]+=/i;
         const endpoints = ['/x/abcd', '/preview', '/x/', '/abc/::abcd'];
 
+        const expectNoInlineJs = (html) => {
+            expect(html).not.to.match(INLINE_SCRIPT);
+            expect(html).not.to.match(INLINE_HANDLER);
+        };
+
         endpoints.forEach((endpoint) => {
             it(`endpoint ${endpoint} renders no inline scripts`, async () => {
                 app.set('offline enabled', true);
                 const { text } = await request(app).get(endpoint).expect(200);
 
-                expect(text).not.to.match(INLINE_SCRIPT);
-                expect(text).not.to.match(INLINE_HANDLER);
+                expectNoInlineJs(text);
+            });
+        });
+
+        describe('with analytics', () => {
+            const google = app.get('google').analytics;
+            const piwik = app.get('piwik').analytics;
+            const original = {
+                analytics: app.get('analytics'),
+                google: { ...google },
+                piwik: { ...piwik },
+            };
+
+            before(() => {
+                google.measurementId = 'G-TEST';
+                piwik['tracker url'] = '//piwik.example/';
+                piwik['site id'] = 1;
+            });
+
+            // Shared config objects, so other specs must not see test values
+            after(() => {
+                app.set('analytics', original.analytics);
+                Object.assign(google, original.google);
+                Object.assign(piwik, original.piwik);
+            });
+
+            ['google', 'piwik'].forEach((service) => {
+                it(`renders ${service} analytics without inline scripts`, async () => {
+                    app.set('analytics', service);
+                    const { text } = await request(app)
+                        .get('/preview')
+                        .expect(200);
+
+                    expect(text).to.include(`data-service="${service}"`);
+                    expectNoInlineJs(text);
+                });
             });
         });
 
