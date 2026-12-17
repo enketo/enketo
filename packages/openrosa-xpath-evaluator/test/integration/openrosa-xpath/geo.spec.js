@@ -2,11 +2,12 @@ const {
     initDoc,
     assertThrow,
     assertNumberValue,
+    assertBoolean,
     assertFalse,
     assertTrue,
 } = require('../helpers');
 
-describe('distance(), area() and intersects() functions', () => {
+describe('distance(), area(), geofence() and intersects() functions', () => {
     const SHAPE1 =
         '7.9377 -11.5845 0 0;7.9324 -11.5902 0 0;7.927 -11.5857 0 0;7.925 -11.578 0 0;7.9267 -11.5722 0 0;7.9325 -11.5708 0 0;7.9372 -11.5737 0 0;7.9393 -11.579 0 0;7.9377 -11.5845 0 0';
     const TRACE1 =
@@ -138,9 +139,94 @@ describe('distance(), area() and intersects() functions', () => {
         });
     });
 
+    describe('geofence()', () => {
+        const SQUARE = '0 0 0 0;0 1 0 0;1 1 0 0;1 0 0 0;0 0 0 0';
+
+        // First eight cases match JavaRosa's tests.
+        [
+            ['inside', '0.5 0.5 0 0', SQUARE, true],
+            ['outside to the south', '-1 0.5 0 0', SQUARE, false],
+            ['outside to the north', '2 0.5 0 0', SQUARE, false],
+            ['outside to the east', '0.5 2 0 0', SQUARE, false],
+            ['outside to the west', '0.5 -1 0 0', SQUARE, false],
+            ['outside, in line with west edge', '-1 0 0 0', SQUARE, false],
+            ['outside, in line with east edge', '-1 1 0 0', SQUARE, false],
+            ['outside, in line with south edge', '0 -1 0 0', SQUARE, false],
+            ['inside unclosed shape', '0.5 0.5', '0 0;0 1;1 1;1 0', true],
+            ['inside real shape', '7.932 -11.58', SHAPE1, true],
+            ['outside real shape', '7.95 -11.58', SHAPE1, false],
+            ['shape with too few points', '0.5 0.5', '0 0;0 1', false],
+            ['empty point', '', SQUARE, false],
+            ['empty shape', '0.5 0.5', '', false],
+            ['invalid point', 'a', SQUARE, false],
+            ['out of range point', '91 0.5', SQUARE, false],
+            ['out of range shape', '0.5 0.5', '0 0;0 200;1 1', false],
+        ].forEach(([label, point, shape, expected]) => {
+            it(`returns ${expected} for ${label}`, () => {
+                assertBoolean(`geofence('${point}', '${shape}')`, expected);
+            });
+        });
+
+        describe('with nodes', () => {
+            let root = null;
+            beforeEach(() => {
+                const doc = initDoc(`
+                    <root id="root">
+                        <point>0.5 0.5 0 0</point>
+                        <shape>${SQUARE}</shape>
+                        <vertex>0 0</vertex>
+                        <vertex>0 1</vertex>
+                        <vertex>1 1</vertex>
+                        <vertex>1 0</vertex>
+                    </root>
+                `);
+                root = doc.getElementById('root');
+            });
+
+            it('works with geopoint and geoshape references', () => {
+                assertBoolean(
+                    root,
+                    null,
+                    'geofence(/root/point, /root/shape)',
+                    true
+                );
+            });
+
+            it('works with nodeset of geopoints', () => {
+                assertBoolean(
+                    root,
+                    null,
+                    'geofence(/root/point, /root/vertex)',
+                    true
+                );
+            });
+
+            it('returns false for empty nodesets', () => {
+                assertBoolean(
+                    root,
+                    null,
+                    'geofence(/root/missing, /root/shape)',
+                    false
+                );
+                assertBoolean(
+                    root,
+                    null,
+                    'geofence(/root/point, /root/missing)',
+                    false
+                );
+            });
+        });
+    });
+
     it('throws error when no parameters are provided', () => {
         assertThrow('area()');
         assertThrow('distance()');
+        assertThrow('geofence()');
         assertThrow('intersects()');
+    });
+
+    it('throws error when geofence() gets wrong number of parameters', () => {
+        assertThrow("geofence('0 0')");
+        assertThrow("geofence('0 0', '0 0;0 1;1 1', '0 0')");
     });
 });

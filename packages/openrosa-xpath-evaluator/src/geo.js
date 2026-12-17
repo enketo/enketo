@@ -30,6 +30,25 @@ function _latLngsValid(latLngs) {
 }
 
 /**
+ * Parses geopoints into numbers, so comparisons don't run on strings.
+ *
+ * @param {string[]} geopoints
+ * @returns {{lat: number, lng: number}[] | null} null if any is invalid
+ */
+function _toPoints(geopoints) {
+    const latLngs = _toLatLngs(geopoints);
+
+    if (!_latLngsValid(latLngs)) {
+        return null;
+    }
+
+    return latLngs.map(([lat, lng]) => ({
+        lat: Number(lat),
+        lng: Number(lng),
+    }));
+}
+
+/**
  * Adapted from https://www.movable-type.co.uk/scripts/latlong.html
  *
  * @param {{lat:number, lng: number}} p1
@@ -52,25 +71,19 @@ function _distanceBetween(p1, p2) {
  * Adapted from https://github.com/Leaflet/Leaflet.draw/blob/3cba37065ea5be28f42efe9cc47836c9e3f5db8c/src/ext/GeometryUtil.js#L3-L20
  */
 function area(geopoints) {
-    const latLngs = _toLatLngs(geopoints);
+    const points = _toPoints(geopoints);
 
-    if (!_latLngsValid(latLngs)) {
+    if (!points) {
         return Number.NaN;
     }
 
-    const pointsCount = latLngs.length;
+    const pointsCount = points.length;
     let area = 0.0;
 
     if (pointsCount > 2) {
         for (let i = 0; i < pointsCount; i++) {
-            const p1 = {
-                lat: latLngs[i][0],
-                lng: latLngs[i][1],
-            };
-            const p2 = {
-                lat: latLngs[(i + 1) % pointsCount][0],
-                lng: latLngs[(i + 1) % pointsCount][1],
-            };
+            const p1 = points[i];
+            const p2 = points[(i + 1) % pointsCount];
             area +=
                 _toRadians(p2.lng - p1.lng) *
                 (2 +
@@ -91,37 +104,63 @@ function area(geopoints) {
  * @returns
  */
 function distance(geopoints) {
-    const latLngs = _toLatLngs(geopoints);
+    const points = _toPoints(geopoints);
 
-    if (!_latLngsValid(latLngs)) {
+    if (!points) {
         return Number.NaN;
     }
 
-    const pointsCount = latLngs.length;
     let distance = 0.0;
 
-    if (pointsCount > 1) {
-        for (let i = 1; i < pointsCount; i++) {
-            const p1 = {
-                lat: latLngs[i - 1][0],
-                lng: latLngs[i - 1][1],
-            };
-            const p2 = {
-                lat: latLngs[i][0],
-                lng: latLngs[i][1],
-            };
-
-            distance += _distanceBetween(p1, p2);
-        }
+    for (let i = 1; i < points.length; i++) {
+        distance += _distanceBetween(points[i - 1], points[i]);
     }
 
     return Math.abs(Math.round(distance * PRECISION)) / PRECISION;
+}
+
+/**
+ * Checks if a geopoint is inside a geoshape, same as JavaRosa's geofence().
+ * Uses https://wrfranklin.org/Research/Short_Notes/pnpoly.html
+ *
+ * @param {string} geopoint
+ * @param {string[]} geoshape geopoints of the shape
+ * @returns {boolean} false for invalid input, e.g. a point not captured yet
+ */
+function geofence(geopoint, geoshape) {
+    const points = _toPoints([geopoint, ...geoshape]);
+
+    if (!points) {
+        return false;
+    }
+
+    const [point, ...polygon] = points;
+    let isInside = false;
+
+    // Flips for every edge crossed by a ray going east from the point, so an
+    // odd count means inside. Unlike JavaRosa, it also checks the last-to-first
+    // edge, so unclosed shapes work too.
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const a = polygon[i];
+        const b = polygon[j];
+        if (
+            a.lat > point.lat !== b.lat > point.lat &&
+            point.lng <
+                ((b.lng - a.lng) * (point.lat - a.lat)) / (b.lat - a.lat) +
+                    a.lng
+        ) {
+            isInside = !isInside;
+        }
+    }
+
+    return isInside;
 }
 
 module.exports = {
     asGeopoints,
     area,
     distance,
+    geofence,
 };
 
 function asGeopoints(...r) {
