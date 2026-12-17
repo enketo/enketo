@@ -3,9 +3,11 @@ const {
     assertThrow,
     assertNumberValue,
     assertBoolean,
+    assertFalse,
+    assertTrue,
 } = require('../helpers');
 
-describe('distance(), area() and geofence() functions', () => {
+describe('distance(), area(), geofence() and intersects() functions', () => {
     const SHAPE1 =
         '7.9377 -11.5845 0 0;7.9324 -11.5902 0 0;7.927 -11.5857 0 0;7.925 -11.578 0 0;7.9267 -11.5722 0 0;7.9325 -11.5708 0 0;7.9372 -11.5737 0 0;7.9393 -11.579 0 0;7.9377 -11.5845 0 0';
     const TRACE1 =
@@ -16,6 +18,7 @@ describe('distance(), area() and geofence() functions', () => {
         '38.252845204059824 21.763313487426785;38.25303055837213 21.755867675201443;38.25072202094234 21.755803302185086;38.25062091543717 21.76294870700076;38.25183417221606 21.75692982997134';
     const LINE = '7.9377 -11.5845 0 0;7.9324 -11.5902 0 0';
     const SAME = '7.9377 -11.5845 0 0;7.9377 -11.5845 0 0';
+    const BOWTIE = '0 0;1 1;0 1;1 0;0 0';
 
     [
         [SHAPE1, 2333220.77, 5724.36],
@@ -36,6 +39,20 @@ describe('distance(), area() and geofence() functions', () => {
         });
         it(`distance() works (${i + 1})`, () => {
             assertNumberValue(`distance("${t[0]}")`, t[2]);
+        });
+    });
+
+    describe('intersects() stub', () => {
+        it('returns false even for a self-intersecting shape', () => {
+            assertFalse(`intersects("${BOWTIE}")`);
+        });
+
+        it('lets a `not(intersects(.))` constraint pass', () => {
+            const doc = initDoc(
+                `<root><shape id="shape">${BOWTIE}</shape></root>`
+            );
+            const node = doc.getElementById('shape');
+            assertTrue(node, null, 'not(intersects(.))');
         });
     });
 
@@ -87,6 +104,10 @@ describe('distance(), area() and geofence() functions', () => {
             it(`distance() works (${i + 1})`, () => {
                 const node = doc.getElementById(t[0]);
                 assertNumberValue(node, null, `distance(${t[1]})`, t[3]);
+            });
+            it(`intersects() works (${i + 1})`, () => {
+                const node = doc.getElementById(t[0]);
+                assertFalse(node, null, `intersects(${t[1]})`);
             });
         });
     });
@@ -201,6 +222,7 @@ describe('distance(), area() and geofence() functions', () => {
         assertThrow('area()');
         assertThrow('distance()');
         assertThrow('geofence()');
+        assertThrow('intersects()');
     });
 
     it('throws error when geofence() gets wrong number of parameters', () => {

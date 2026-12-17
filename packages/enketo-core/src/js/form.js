@@ -478,6 +478,10 @@ Form.prototype.init = function () {
             this.all = {};
         }
 
+        // after repeats.init, as it adds repeat instances with raw defaults,
+        // but before output.init and itemset.init
+        this.convertDefaults();
+
         // after repeats.init, but before itemset.init
         this.output.init();
 
@@ -701,6 +705,37 @@ Form.prototype.replaceChoiceNameFn = function (
     });
 
     return expr;
+};
+
+/**
+ * XForm defaults skip type conversion, so times and dateTimes without a
+ * timezone would fail validation. It sends no DataUpdate event, so run it
+ * before anything reads the values.
+ *
+ * @param {Element} [group] - only convert values of controls in this element
+ */
+Form.prototype.convertDefaults = function (group = this.view.html) {
+    // Keyed by path, as each repeat instance has its own control.
+    const xmlTypes = new Map();
+
+    group.querySelectorAll('[data-type-xml]').forEach((control) => {
+        const xmlType = this.input.getXmlType(control);
+        if (xmlType === 'time' || xmlType === 'datetime') {
+            xmlTypes.set(this.input.getName(control), xmlType);
+        }
+    });
+
+    xmlTypes.forEach((xmlType, name) => {
+        const node = this.model.node(name);
+
+        node.getElements().forEach((element) => {
+            const converted = node.convert(element.textContent, xmlType);
+            // Empty means invalid, so keep the original for validation to flag.
+            if (converted) {
+                element.textContent = converted;
+            }
+        });
+    });
 };
 
 /**
@@ -1185,6 +1220,7 @@ Form.prototype.setEventHandlers = function () {
         const $clone = $(event.target);
 
         // Set template-defined static defaults of added repeats in Form, setAllVals does not trigger change event
+        this.convertDefaults(event.target);
         this.setAllVals($clone, event.detail.repeatIndex);
 
         // Initialize calculations, relevant, itemset, required, output inside that repeat.
