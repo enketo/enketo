@@ -4,83 +4,34 @@
 
 const dns = require('dns');
 const net = require('net');
+const ipaddr = require('ipaddr.js');
 const config = require('../models/config-model').server;
-
-// Private, loopback, link-local, shared, multicast and reserved ranges
-const blockList = new net.BlockList();
-
-[
-    ['0.0.0.0', 8],
-    ['10.0.0.0', 8],
-    ['100.64.0.0', 10],
-    ['127.0.0.0', 8],
-    ['169.254.0.0', 16],
-    ['172.16.0.0', 12],
-    ['192.0.0.0', 24],
-    ['192.0.2.0', 24],
-    ['192.88.99.0', 24],
-    ['192.168.0.0', 16],
-    ['198.18.0.0', 15],
-    ['198.51.100.0', 24],
-    ['203.0.113.0', 24],
-    ['224.0.0.0', 4],
-    ['240.0.0.0', 4],
-].forEach(([address, prefix]) => {
-    blockList.addSubnet(address, prefix, 'ipv4');
-});
-
-[
-    ['::', 96],
-    // Can reach IPv4 addresses. Well-known NAT64 is checked by its IPv4 address instead.
-    ['::ffff:0:0:0', 96],
-    ['64:ff9b:1::', 48],
-    ['2002::', 16],
-    ['2001::', 32],
-    ['100::', 64],
-    ['2001:db8::', 32],
-    ['fc00::', 7],
-    ['fe80::', 10],
-    ['fec0::', 10],
-    ['ff00::', 8],
-].forEach(([address, prefix]) => {
-    blockList.addSubnet(address, prefix, 'ipv6');
-});
 
 const getFamily = (address) => (net.isIP(address) === 6 ? 'ipv6' : 'ipv4');
 
-const nat64 = new net.BlockList();
-nat64.addSubnet('64:ff9b::', 96, 'ipv6');
+const wellKnownNat64 = ipaddr.parseCIDR('64:ff9b::/96');
 
 /**
  * @param {string} address - an IP address
- * @return {string} the IPv4 address a NAT64 address reaches, or the address itself
+ * @return {import('ipaddr.js').IPv4 | import('ipaddr.js').IPv6} the address, as the IPv4
+ * address it reaches if it's IPv4-mapped or well-known NAT64
  */
-const unwrapNat64 = (address) => {
-    if (net.isIP(address) !== 6 || !nat64.check(address, 'ipv6')) {
-        return address;
+const toReachedAddress = (address) => {
+    const parsed = ipaddr.parse(address);
+
+    if (parsed.kind() === 'ipv4') {
+        return parsed;
     }
 
-    if (address.includes('.')) {
-        return address.slice(address.lastIndexOf(':') + 1);
+    if (parsed.isIPv4MappedAddress()) {
+        return parsed.toIPv4Address();
     }
 
-    const [head, tail = ''] = address.split('::');
-    const headGroups = head ? head.split(':') : [];
-    const tailGroups = tail ? tail.split(':') : [];
-    const groups = [
-        ...headGroups,
-        ...Array(8 - headGroups.length - tailGroups.length).fill('0'),
-        ...tailGroups,
-    ];
-    const high = parseInt(groups[6], 16);
-    const low = parseInt(groups[7], 16);
+    if (parsed.match(wellKnownNat64)) {
+        return ipaddr.fromByteArray(parsed.toByteArray().slice(12));
+    }
 
-    return [
-        Math.floor(high / 256),
-        high % 256,
-        Math.floor(low / 256),
-        low % 256,
-    ].join('.');
+    return parsed;
 };
 
 const getLinkedServerHostname = () => {
@@ -128,22 +79,13 @@ const getTrustedHosts = () => {
 
     [].concat(config['trusted private media hosts'] ?? []).forEach((entry) => {
         const value = String(entry).trim().toLowerCase();
-        const [address, prefix] = value.split('/');
 
-        // Invalid prefixes trust nothing (`Number('')` would be 0)
-        if (prefix != null && !/^\d{1,3}$/.test(prefix)) {
-            return;
-        }
-
-        if (prefix != null && net.isIP(address)) {
+        if (value.includes('/')) {
             try {
-                addresses.addSubnet(
-                    address,
-                    Number(prefix),
-                    getFamily(address)
-                );
+                const [address, prefix] = ipaddr.parseCIDR(value);
+                addresses.addSubnet(address.toString(), prefix, address.kind());
             } catch {
-                // Out of range
+                // An invalid range trusts nothing
             }
         } else if (net.isIP(value)) {
             addresses.addAddress(value, getFamily(value));
@@ -161,13 +103,10 @@ const publicAddress = {
      * @return {boolean} whether it's a public IP address
      */
     isPublicAddress(address) {
-        if (net.isIP(address) === 0) {
-            return false;
-        }
-
-        const reached = unwrapNat64(address);
-
-        return !blockList.check(reached, getFamily(reached));
+        return (
+            net.isIP(address) !== 0 &&
+            toReachedAddress(address).range() === 'unicast'
+        );
     },
 
     /**
