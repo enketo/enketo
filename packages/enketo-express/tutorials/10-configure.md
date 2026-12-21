@@ -212,6 +212,14 @@ Sets the maximum allowable text field characters with a default of 2000. This se
 
 Sets the maximum length of attachment file names, in characters (not bytes). Longer names of uploaded files, recordings and drawings are shortened, keeping the extension. The default is `0`, which means no limit. If the server rejects long attachment names, set it to the server's limit minus 4, since encrypted forms upload each attachment with `.enc` added.
 
+## trusted private media hosts
+
+Enketo requests form media from the URL the OpenRosa server gives for it, and that URL may redirect to where the file is hosted. Redirects that stay on the media URL's host name are followed as before. Once a redirect leaves it, Enketo only connects to public addresses, so a redirect can't make it reach internal services: private networks, loopback, link-local (e.g. a cloud metadata service) and other reserved addresses are refused with a 502 error. The host of the `linked form and data server` `server url` is always trusted.
+
+If media redirects to other servers in a private network (e.g. MinIO on `10.0.0.5:9000`, `media.lan`, or a public host name that resolves to a private address inside your network), list them here. Each item is a host name (e.g. `"media.lan"`), an IP address (e.g. `"10.0.0.5"`) or a range in CIDR notation (e.g. `"10.0.0.0/24"`). The default is `[]`. With environment variables, set one per item: `ENKETO_TRUSTED_PRIVATE_MEDIA_HOSTS_0=media.lan`, `ENKETO_TRUSTED_PRIVATE_MEDIA_HOSTS_1=10.0.0.0/24`, and so on.
+
+If Enketo reaches media through an HTTP proxy, it checks the address before the proxy connects, and the proxy looks the host name up again. The proxy should also refuse internal addresses.
+
 ## frameguard deny
 
 Set to `true` to set the X-Frame-Options header to DENY to help you mitigate clickjacking attacks. Default is `false`. See more here: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options
