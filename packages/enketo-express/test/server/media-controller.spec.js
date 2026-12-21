@@ -301,8 +301,7 @@ describe('Media controller', () => {
                 toFake: ['setTimeout', 'clearTimeout'],
             });
 
-            // Every test server is on 127.0.0.1, so treat it as a public address, except in
-            // the tests of internal addresses
+            // Test servers are on 127.0.0.1
             isPublicAddress = sandbox
                 .stub(publicAddress, 'isPublicAddress')
                 .returns(true);
@@ -599,8 +598,6 @@ describe('Media controller', () => {
             });
 
             it('keeps checking the addresses of later redirects', async () => {
-                // The first redirect leaves the OpenRosa server for a public address, the
-                // second goes to an internal one
                 isPublicAddress.callsFake(
                     (address) =>
                         address === '127.0.0.1' &&
@@ -728,12 +725,10 @@ describe('Media controller', () => {
             });
 
             it('does not reuse an open connection to an internal host after leaving the OpenRosa server', async () => {
-                // Without the test certificate the client uses Node's global agent, which
-                // keeps connections open. Only http servers are used here.
+                // Uses Node's global keep-alive agent
                 communicator.getUpdatedRequestOptions.restore();
 
-                // Leaves an idle keep-alive connection to the OpenRosa server in the global
-                // agent, which skips the address lookup if it's reused
+                // Leaves an idle connection to the OpenRosa server
                 await new Promise((resolve, reject) => {
                     http.get(`${openRosaOrigin}/warm-up`, (response) => {
                         response.resume();

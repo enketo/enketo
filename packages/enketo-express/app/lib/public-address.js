@@ -6,9 +6,7 @@ const dns = require('dns');
 const net = require('net');
 const config = require('../models/config-model').server;
 
-// Addresses that aren't on the public internet: private networks, loopback, link-local
-// (including cloud metadata services), shared, multicast and reserved ranges.
-// IPv4-mapped IPv6 addresses (e.g. `::ffff:127.0.0.1`) match the IPv4 ranges.
+// Private, loopback, link-local, shared, multicast and reserved ranges
 const blockList = new net.BlockList();
 
 [
@@ -32,33 +30,24 @@ const blockList = new net.BlockList();
 });
 
 [
-    // Unspecified, loopback and the deprecated IPv4-compatible addresses
     ['::', 96],
-    // IPv4-translated, local-use NAT64, 6to4 and Teredo, which can reach IPv4 addresses.
-    // Well-known NAT64 (`64:ff9b::/96`) is checked by the IPv4 address it reaches instead.
+    // Can reach IPv4 addresses. Well-known NAT64 is checked by its IPv4 address instead.
     ['::ffff:0:0:0', 96],
     ['64:ff9b:1::', 48],
     ['2002::', 16],
     ['2001::', 32],
-    // Discard-only and documentation
     ['100::', 64],
     ['2001:db8::', 32],
     ['fc00::', 7],
     ['fe80::', 10],
-    // Deprecated site-local, still used on some internal networks
     ['fec0::', 10],
     ['ff00::', 8],
 ].forEach(([address, prefix]) => {
     blockList.addSubnet(address, prefix, 'ipv6');
 });
 
-/**
- * @param {string} address - an IP address
- * @return {'ipv4' | 'ipv6'} its family, as `net.BlockList` names it
- */
 const getFamily = (address) => (net.isIP(address) === 6 ? 'ipv6' : 'ipv4');
 
-// NAT64 well-known prefix: the last 32 bits are the IPv4 address it reaches
 const nat64 = new net.BlockList();
 nat64.addSubnet('64:ff9b::', 96, 'ipv6');
 
@@ -71,12 +60,10 @@ const unwrapNat64 = (address) => {
         return address;
     }
 
-    // Written with an IPv4 tail, e.g. `64:ff9b::8.8.8.8`
     if (address.includes('.')) {
         return address.slice(address.lastIndexOf(':') + 1);
     }
 
-    // Expands `::` to get all 8 groups, e.g. `64:ff9b::808:808`
     const [head, tail = ''] = address.split('::');
     const headGroups = head ? head.split(':') : [];
     const tailGroups = tail ? tail.split(':') : [];
@@ -96,9 +83,6 @@ const unwrapNat64 = (address) => {
     ].join('.');
 };
 
-/**
- * @return {string | null} the host name of the linked form and data server, if configured
- */
 const getLinkedServerHostname = () => {
     const serverURL =
         config['linked form and data server']?.['server url'] ?? '';
@@ -117,11 +101,9 @@ const getLinkedServerHostname = () => {
 };
 
 /**
- * Reads the `trusted private media hosts` setting (host names, IP addresses and CIDR ranges,
- * as an array or a single string). The linked form and data server is always trusted.
+ * The linked form and data server, plus the `trusted private media hosts` setting.
  *
- * @return {{ names: Set<string>, addresses: import('net').BlockList }} the trusted host names
- * and addresses
+ * @return {{ names: Set<string>, addresses: import('net').BlockList }} trusted hosts
  */
 const getTrustedHosts = () => {
     const names = new Set();
@@ -129,7 +111,6 @@ const getTrustedHosts = () => {
     const linkedServerHostname = getLinkedServerHostname();
 
     if (linkedServerHostname) {
-        // IPv6 host names keep their brackets in URLs, e.g. `[::1]`
         const linkedServerAddress = linkedServerHostname.replace(
             /^\[(.*)\]$/,
             '$1'
@@ -149,7 +130,7 @@ const getTrustedHosts = () => {
         const value = String(entry).trim().toLowerCase();
         const [address, prefix] = value.split('/');
 
-        // An invalid prefix (e.g. empty, which `Number` reads as 0) trusts nothing
+        // Invalid prefixes trust nothing (`Number('')` would be 0)
         if (prefix != null && !/^\d{1,3}$/.test(prefix)) {
             return;
         }
@@ -162,7 +143,7 @@ const getTrustedHosts = () => {
                     getFamily(address)
                 );
             } catch {
-                // An invalid prefix trusts nothing
+                // Out of range
             }
         } else if (net.isIP(value)) {
             addresses.addAddress(value, getFamily(value));
@@ -210,9 +191,7 @@ const publicAddress = {
     },
 
     /**
-     * A `dns.lookup` for request options that fails unless every address the host name
-     * resolves to is allowed (public, or trusted in the configuration). Checking when
-     * connecting means a DNS record that changes after an earlier check can't get around it.
+     * A `dns.lookup` that fails unless every resolved address is allowed.
      *
      * @param {string} hostname - the host name to resolve
      * @param {import('dns').LookupOptions | number | Function} options - lookup options
@@ -238,7 +217,7 @@ const publicAddress = {
                 : [{ address, family }];
             let allowed;
 
-            // An exception here would escape the DNS callback and stop the process
+            // Throwing here would crash the process
             try {
                 allowed =
                     publicAddress.isTrustedHost(hostname) ||
