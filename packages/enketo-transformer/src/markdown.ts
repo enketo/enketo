@@ -79,12 +79,28 @@ const ignoreMatch = <M extends Matches>(fn: Replacer<M>) => {
 };
 /* eslint-enable */
 
-const createAnchor = ignoreMatch(
-    (label: string, href: string) =>
-        `<a href="${encodeURI(
-            href
-        )}" rel="noopener" target="_blank">${label}</a>`
-);
+/** Schemes that can run scripts when clicked. */
+const UNSAFE_SCHEME = /^(?:javascript|vbscript|data):/i;
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+/**
+ * Relative URL. Any `&` before the path is refused, as an HTML entity there
+ * could spell `javascript:` (our own `&92;`-like escapes are fine).
+ */
+const RELATIVE = /^(?:[^&:/?#]|&\d+;)*(?:[/?#]|$)/;
+
+const isSafeHref = (href: string) =>
+    !UNSAFE_SCHEME.test(href) && (SCHEME.test(href) || RELATIVE.test(href));
+
+const createAnchor = ignoreMatch((label: string, href: string) => {
+    const url = encodeURI(href);
+
+    // Unsafe links keep only their text
+    if (!isSafeHref(url)) {
+        return label;
+    }
+
+    return `<a href="${url}" rel="noopener" target="_blank">${label}</a>`;
+});
 
 /**
  * @param hashtags - Before header text. `#` gives `<h1>`, `####` gives `<h4>`.
