@@ -157,7 +157,9 @@ function preview(req, res, next) {
  * @param {module:api-controller~ExpressResponse} res - HTTP response
  */
 function redirect(req, res) {
-    res.render('surveys/webform-redirect');
+    res.render('surveys/webform-redirect', {
+        offlinePath: config['offline path'],
+    });
 }
 
 /**

@@ -1,4 +1,6 @@
-const config = window.env ? { ...window.env } : {};
+// Rendered by webform.pug as a JSON block, since CSP bans inline scripts.
+const configElement = document.getElementById('client-config');
+const config = configElement ? JSON.parse(configElement.textContent) : {};
 
 config.experimentalOptimizations = {
     ...config.experimentalOptimizations,

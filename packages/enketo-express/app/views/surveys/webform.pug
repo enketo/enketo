@@ -1,8 +1,7 @@
 extends ../layout
 
 block head-script
-  script
-    include component/redirect-IE.js
+  include component/_redirect-ie
 
 block style
   // preload for performance
@@ -22,8 +21,8 @@ block script
   - var suffix = (type && type !== 'preview' && type !== 'single') ? '-' + type : ''
     script#main-script(defer, type="module", src=`${basePath}${offlinePath || ''}/js/build/enketo-webform${suffix}.js`)
 
-  script.
-    var env = !{JSON.stringify(clientConfig).replace(/<\//g, '<\\/')};
+  //- Not executed, so CSP allows it. Escaped `<` can't close the tag.
+  script#client-config(type="application/json")!= JSON.stringify(clientConfig).replace(/</g, '\\u003c')
 
 block content
   include component/_notification
