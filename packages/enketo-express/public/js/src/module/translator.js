@@ -21,6 +21,21 @@ const htmlParagraphsPostProcessor = {
 };
 
 /**
+ * Parses a translation file. Transifex sends untranslated multi-line strings as arrays of
+ * empty strings, which i18next would show as blank lines. As an empty string, they fall
+ * back to English.
+ *
+ * @param {string} json - the content of a translation file
+ * @return {object} the translations
+ */
+const parseTranslations = (json) =>
+    JSON.parse(json, (key, value) =>
+        Array.isArray(value) && value.every((item) => !String(item).trim())
+            ? ''
+            : value
+    );
+
+/**
  * Initializes translator and resolves **when translations have been loaded**.
  *
  * @param  {=*?} something - can be anything
@@ -42,6 +57,7 @@ const initialize = new Promise((resolve, reject) => {
                 joinArrays: '\n',
                 backend: {
                     loadPath: LOADPATH,
+                    parse: parseTranslations,
                 },
                 load: 'languageOnly',
                 lowerCaseLng: true,
@@ -165,6 +181,7 @@ export {
     t,
     localize,
     loadTranslation,
+    parseTranslations,
     getCurrentUiLanguage,
     getBrowserLanguage,
 };
