@@ -96,6 +96,28 @@ describe('markdown', () => {
             ['[link(http://example.org)', '[link(http://example.org)'],
             ['[link(http://example.org)]', '[link(http://example.org)]'],
             ['[link]', '[link]'],
+            // other schemes and relative links
+            [
+                '[link](jr://file/a.pdf)',
+                '<a href="jr://file/a.pdf" rel="noopener" target="_blank">link</a>',
+            ],
+            [
+                '[link](#top)',
+                '<a href="#top" rel="noopener" target="_blank">link</a>',
+            ],
+            [
+                '[link](a\\_b.pdf?c=1&d=2)',
+                '<a href="a_b.pdf?c=1&d=2" rel="noopener" target="_blank">link</a>',
+            ],
+            // unsafe links keep only their text
+            ['[js](javascript:alert`1`)', 'js'],
+            ['[js](JaVaScRiPt:alert`1`)', 'js'],
+            ['[js]( javascript:alert`1`)', 'js'],
+            ['[js](jav&#x61;script:alert`1`)', 'js'],
+            ['[js](javascript&colon;alert`1`)', 'js'],
+            ['[_js_](javascript:alert`1`)', '<em>js</em>'],
+            ['[vb](vbscript:msgbox)', 'vb'],
+            ['[data](data:text/html,hi)', 'data'],
             // correct html
             ['<span>a</span>', '<span>a</span>'],
             ['&lt;span&gt;a&lt;/span&gt;', '<span>a</span>'],

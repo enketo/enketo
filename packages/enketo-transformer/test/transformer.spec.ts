@@ -261,6 +261,21 @@ describe('transformer', () => {
                 "<em>$' is $` this $&amp; the $$ real $0 $&lt;life&gt;?</em>"
             );
         });
+
+        it('drops script links, even when hidden behind HTML entities', async () => {
+            const fixture = await getXForm('md-str-replace-chars.xml');
+            // `&amp;` is XML escaping, so the label holds real HTML entities
+            const xform = fixture.replace(
+                /<value>.*<\/value>/,
+                '<value>[a](javascript:alert`1`) [b](jav&amp;#x61;script:alert`1`) [c](javascript&amp;colon;alert`1`) [d](http://example.org/d)</value>'
+            );
+            const { form } = await transform({ xform });
+
+            expect(form).to.not.contain('javascript');
+            expect(form).to.contain(
+                'a b c <a href="http://example.org/d" rel="noopener" target="_blank">d</a>'
+            );
+        });
     });
 
     describe('does not render markdown', () => {
