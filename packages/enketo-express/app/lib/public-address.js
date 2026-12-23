@@ -34,18 +34,27 @@ const toReachedAddress = (address) => {
     return parsed;
 };
 
+const plainHost = /^(\[[\da-f:.]+\]|[^\s\\^$*+?()[\]{}|@#:]+)(:\d+)?$/i;
+
+/**
+ * @return {string | null} the host name of the linked server's `server url`, which may be a
+ * regular expression. Only escaped punctuation is supported, as other patterns don't name
+ * a single host.
+ */
 const getLinkedServerHostname = () => {
     const serverURL =
         config['linked form and data server']?.['server url'] ?? '';
+    const [host] = serverURL
+        .replace(/\\([./:-])/g, '$1')
+        .replace(/^https?:\/\//i, '')
+        .split('/');
+
+    if (!plainHost.test(host)) {
+        return null;
+    }
 
     try {
-        return serverURL
-            ? new URL(
-                  /^https?:\/\//i.test(serverURL)
-                      ? serverURL
-                      : `http://${serverURL}`
-              ).hostname
-            : null;
+        return new URL(`http://${host}`).hostname;
     } catch {
         return null;
     }
@@ -122,10 +131,20 @@ const publicAddress = {
      * @return {boolean} whether it's public, or listed in `trusted private media hosts`
      */
     isAllowedAddress(address) {
+        if (net.isIP(address) === 0) {
+            return false;
+        }
+
+        if (publicAddress.isPublicAddress(address)) {
+            return true;
+        }
+
+        const { addresses } = getTrustedHosts();
+        const reached = toReachedAddress(address);
+
         return (
-            publicAddress.isPublicAddress(address) ||
-            (net.isIP(address) !== 0 &&
-                getTrustedHosts().addresses.check(address, getFamily(address)))
+            addresses.check(address, getFamily(address)) ||
+            addresses.check(reached.toString(), reached.kind())
         );
     },
 

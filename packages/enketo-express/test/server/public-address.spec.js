@@ -91,6 +91,51 @@ describe('Public address', () => {
             expect(publicAddress.isAllowedAddress('fd00::5')).to.equal(true);
         });
 
+        [
+            'opendatakit\\.example\\.com',
+            'https://opendatakit\\.example\\.com:8000/user\\w+',
+            'opendatakit\\.example\\.com\\/user',
+        ].forEach((serverURL) => {
+            it(`trusts the host of the regular expression ${serverURL}`, () => {
+                sandbox
+                    .stub(config['linked form and data server'], 'server url')
+                    .value(serverURL);
+
+                expect(
+                    publicAddress.isTrustedHost('opendatakit.example.com')
+                ).to.equal(true);
+                expect(publicAddress.isTrustedHost('opendatakit')).to.equal(
+                    false
+                );
+            });
+        });
+
+        [
+            ['kc\\d+\\.example\\.com', 'kc'],
+            ['kobo?.example.com', 'kobo'],
+            ['.*\\.example\\.com', '.*.example.com'],
+            ['(kc|kf)\\.example\\.com', 'kc.example.com'],
+        ].forEach(([serverURL, hostname]) => {
+            it(`does not trust ${hostname} for the regular expression ${serverURL}`, () => {
+                sandbox
+                    .stub(config['linked form and data server'], 'server url')
+                    .value(serverURL);
+
+                expect(publicAddress.isTrustedHost(hostname)).to.equal(false);
+            });
+        });
+
+        it('trusts the NAT64 and IPv4-mapped addresses of a trusted IPv4 address', () => {
+            trust(['10.0.0.0/24']);
+
+            ['64:ff9b::a00:5', '::ffff:10.0.0.5'].forEach((address) => {
+                expect(publicAddress.isAllowedAddress(address)).to.equal(true);
+            });
+            ['64:ff9b::a00:105', '64:ff9b::7f00:1'].forEach((address) => {
+                expect(publicAddress.isAllowedAddress(address)).to.equal(false);
+            });
+        });
+
         it('ignores an invalid range', () => {
             trust([
                 '10.0.0.0/99',
