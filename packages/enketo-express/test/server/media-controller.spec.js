@@ -251,6 +251,8 @@ describe('Media controller', () => {
                 // No host for the client, which only adds the slashes to relative locations
                 '/no-slashes': otherHostOrigin.replace('//', ''),
                 '/loop': '/loop',
+                '/empty-hostname': `http://:${new URL(otherHostOrigin).port}/file.csv`,
+                '/unresolvable': 'http://enketo-test.invalid/file.csv',
             };
 
             if (redirects[req.url]) {
@@ -720,6 +722,36 @@ describe('Media controller', () => {
                     expect(proxiedURLs).to.deep.equal([
                         `${otherHostOrigin}/back-home`,
                         `${openRosaOrigin}/file.csv`,
+                    ]);
+                });
+
+                it('does not follow a redirect without a host name', async () => {
+                    await getMedia(`${otherHostOrigin}/empty-hostname`).expect(
+                        502
+                    );
+
+                    expect(proxiedURLs).to.deep.equal([
+                        `${otherHostOrigin}/empty-hostname`,
+                    ]);
+                });
+
+                it('follows a redirect to a trusted host name through the proxy', async () => {
+                    sandbox
+                        .stub(config, 'trusted private media hosts')
+                        .value(['localhost']);
+
+                    await getMedia(`${otherHostOrigin}/back-home`).expect(
+                        200,
+                        `${openRosaOrigin} csv`
+                    );
+                });
+
+                it('leaves a host name it cannot resolve to the proxy', async () => {
+                    await getMedia(`${otherHostOrigin}/unresolvable`);
+
+                    expect(proxiedURLs).to.deep.equal([
+                        `${otherHostOrigin}/unresolvable`,
+                        'http://enketo-test.invalid/file.csv',
                     ]);
                 });
             });

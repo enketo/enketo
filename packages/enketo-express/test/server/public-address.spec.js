@@ -1,3 +1,4 @@
+const dns = require('dns');
 const { expect } = require('chai');
 const sinon = require('sinon');
 const config = require('../../app/models/config-model').server;
@@ -224,6 +225,16 @@ describe('Public address', () => {
 
                 expect(error).to.have.property('code', 'ENOTPUBLIC');
             });
+        });
+
+        it('fails when no address is resolved', async () => {
+            sandbox.stub(dns, 'lookup').callsFake((hostname, options, cb) => {
+                cb(null, []);
+            });
+
+            const { error } = await lookup('nothing.invalid', { all: true });
+
+            expect(error).to.have.property('code', 'ENOTPUBLIC');
         });
 
         it('accepts the callback as the second argument', async () => {

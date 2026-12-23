@@ -150,7 +150,7 @@ function _getMediaRedirectFollower(openRosaHostname) {
         }
 
         if (
-            !to.host ||
+            !to.hostname ||
             !['http:', 'https:'].includes(to.protocol) ||
             (this.uri.protocol === 'https:' && to.protocol !== 'https:')
         ) {
@@ -173,7 +173,10 @@ function _getMediaRedirectFollower(openRosaHostname) {
 
         // The client connects to the proxy, not the target
         if (this.proxy) {
-            return _isAllowedHostname(to.hostname);
+            return (
+                publicAddress.isTrustedHost(to.hostname) ||
+                _isAllowedHostname(to.hostname)
+            );
         }
 
         // No pooling, so a reused connection can't skip the lookup
@@ -184,10 +187,11 @@ function _getMediaRedirectFollower(openRosaHostname) {
     };
 }
 
+// A name only the proxy can resolve is left to the proxy
 function _isAllowedHostname(hostname) {
     return new Promise((resolve) => {
         publicAddress.lookup(hostname, { all: true }, (error) => {
-            resolve(!error);
+            resolve(error?.code !== 'ENOTPUBLIC');
         });
     });
 }

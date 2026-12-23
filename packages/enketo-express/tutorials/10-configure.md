@@ -218,7 +218,7 @@ Enketo requests form media from the URL the OpenRosa server gives for it, and th
 
 If media redirects to other servers in a private network (e.g. MinIO on `10.0.0.5:9000`, `media.lan`, or a public host name that resolves to a private address inside your network), list them here. Each item is a host name (e.g. `"media.lan"`), an IP address (e.g. `"10.0.0.5"`) or a range in CIDR notation (e.g. `"10.0.0.0/24"`). The default is `[]`. With environment variables, set one per item: `ENKETO_TRUSTED_PRIVATE_MEDIA_HOSTS_0=media.lan`, `ENKETO_TRUSTED_PRIVATE_MEDIA_HOSTS_1=10.0.0.0/24`, and so on.
 
-If Enketo reaches media through an HTTP proxy, it checks the address before the proxy connects, and the proxy looks the host name up again. The proxy should also refuse internal addresses.
+If Enketo reaches media through an HTTP proxy, it checks the address before the proxy connects, and the proxy looks the host name up again. Host names that Enketo can't resolve itself are left to the proxy. The proxy should also refuse internal addresses.
 
 ## frameguard deny
 

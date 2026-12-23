@@ -160,9 +160,10 @@ const publicAddress = {
             try {
                 allowed =
                     publicAddress.isTrustedHost(hostname) ||
-                    addresses.every((entry) =>
-                        publicAddress.isAllowedAddress(entry.address)
-                    );
+                    (addresses.length > 0 &&
+                        addresses.every((entry) =>
+                            publicAddress.isAllowedAddress(entry.address)
+                        ));
             } catch {
                 allowed = false;
             }
