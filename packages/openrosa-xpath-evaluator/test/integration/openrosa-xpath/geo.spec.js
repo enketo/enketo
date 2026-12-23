@@ -153,6 +153,7 @@ describe('distance(), area(), geofence() and intersects() functions', () => {
             ['outside, in line with east edge', '-1 1 0 0', SQUARE, false],
             ['outside, in line with south edge', '0 -1 0 0', SQUARE, false],
             ['inside unclosed shape', '0.5 0.5', '0 0;0 1;1 1;1 0', true],
+            ['west of unclosed shape', '0.5 -0.5', '0 0;0 1;1 1;1 0', false],
             ['inside real shape', '7.932 -11.58', SHAPE1, true],
             ['outside real shape', '7.95 -11.58', SHAPE1, false],
             ['shape with too few points', '0.5 0.5', '0 0;0 1', false],
