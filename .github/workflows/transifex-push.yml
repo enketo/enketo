@@ -13,6 +13,9 @@ on:
     workflow_dispatch: {}
 
 jobs:
+    resolve-actor:
+        uses: ./.github/workflows/resolve-actor.yml
+
     push-source-strings:
         runs-on: ubuntu-latest
         steps:
@@ -26,11 +29,15 @@ jobs:
                   args: 'push --source'
 
     notify-failure:
-        needs: push-source-strings
-        if: failure()
+        needs:
+            - resolve-actor
+            - push-source-strings
+        # Don't report when only resolve-actor failed
+        if: failure() && needs.push-source-strings.result == 'failure'
         uses: ./.github/workflows/zulip.yml
         secrets: inherit
         with:
             topic: 'Transifex automation'
             stream: 'Enketo'
-            content: ':warning: [Transifex push run #${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) failed'
+            # No `@*devs*` fallback on purpose, unknown actor means no ping
+            content: ':warning: ${{ needs.resolve-actor.outputs.mention }} [Transifex push run #${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) failed'

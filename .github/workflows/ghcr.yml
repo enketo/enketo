@@ -11,6 +11,9 @@ env:
     IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+    resolve-actor:
+        uses: ./.github/workflows/resolve-actor.yml
+
     build-base:
         runs-on: ubuntu-latest
         permissions:
@@ -107,6 +110,7 @@ jobs:
     notify-failure:
       name: Notify Failure
       needs:
+        - resolve-actor
         - build-base
         - trigger-extra-widgets
       if: ${{ always() && (needs.build-base.result == 'failure' || needs.trigger-extra-widgets.result == 'failure') }}
@@ -114,4 +118,4 @@ jobs:
       secrets: inherit
       with:
         topic: "enketo/enketo builds"
-        content: ":warning: @*devs*, EE-extra-widgets build [run #${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) failed"
+        content: ":warning: ${{ needs.resolve-actor.outputs.mention || '@*devs*' }}, EE-extra-widgets build [run #${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) failed"
