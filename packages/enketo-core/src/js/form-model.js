@@ -1,7 +1,7 @@
 import MergeXML from 'mergexml/mergexml';
 import config from 'enketo/config';
 import bindJsEvaluator from 'enketo/xpath-evaluator-binding';
-import { findMarkerComment } from './dom';
+import { findMarkerComment, findMarkerComments } from './dom';
 import { readCookie, parseFunctionFromExpression, stripQuotes } from './utils';
 import {
     getSiblingElementsAndSelf,
@@ -462,9 +462,7 @@ FormModel.prototype.mergeXml = function (recordStr) {
     // TODO: ES6 for (var node of record.querySelectorAll('*')){}
     Array.prototype.slice.call(record.querySelectorAll('*')).forEach((node) => {
         let path;
-        let repeatIndex = 0;
         let positionedPath;
-        let repeatParts;
         try {
             path = getXPath(node, 'instance', false);
             // If this is a templated repeat (check templates)
@@ -475,17 +473,26 @@ FormModel.prototype.mergeXml = function (recordStr) {
             ) {
                 positionedPath = getXPath(node, 'instance', true);
                 if (!that.evaluate(positionedPath, 'node', null, null, true)) {
-                    repeatParts = positionedPath.match(/([^[]+)\[(\d+)\]\//g);
-                    // If the positionedPath has a non-0 repeat index followed by (at least) 1 node, avoid cloning out of order.
-                    if (repeatParts && repeatParts.length > 0) {
-                        // TODO: Does this work for triple-nested repeats. I don't really care though.
-                        // repeatIndex of immediate parent repeat of deepest nested repeat in positionedPath
-                        repeatIndex =
-                            repeatParts[repeatParts.length - 1].match(
-                                /\[(\d+)\]/
-                            )[1] - 1;
+                    if (!that.templates[path]) {
+                        // Creates the marker comments the series lookup needs
+                        that.extractFakeTemplates([path]);
                     }
-                    that.addRepeat(path, repeatIndex, true);
+                    // Earlier iterations already added the parent to the model
+                    const parentPath = getXPath(
+                        node.parentElement,
+                        'instance',
+                        true
+                    );
+                    // evaluate can't resolve a root-only path like "/data"
+                    const parentEl =
+                        node.parentElement === record.documentElement
+                            ? modelInstanceChildEl
+                            : that.node(parentPath).getElement();
+                    that.addRepeat(
+                        path,
+                        that.getRepeatSeriesIndex(path, parentEl),
+                        true
+                    );
                 }
             }
         } catch (e) {
@@ -829,6 +836,23 @@ FormModel.prototype.removeOrdinalAttributes = (el) => {
             repeats[i].removeAttributeNS(ENKETO_XFORMS_NS, 'ordinal');
         }
     }
+};
+
+/**
+ * Obtains the index of the repeat series that is a direct child of an element.
+ * Series are counted across the whole model, as `addRepeat` expects.
+ *
+ * @param {string} repeatPath - The absolute path of the repeat.
+ * @param {Element|null} parentEl - The element containing the repeat series.
+ * @return {number} The repeat series index, or -1 if not found.
+ */
+FormModel.prototype.getRepeatSeriesIndex = function (repeatPath, parentEl) {
+    const commentText = this.getRepeatCommentText(repeatPath);
+
+    return findMarkerComments(
+        this.xml.documentElement,
+        (value) => value === commentText
+    ).findIndex((comment) => comment.parentNode === parentEl);
 };
 
 /**
