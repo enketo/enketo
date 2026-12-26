@@ -184,7 +184,10 @@ module.exports = function (wrapped, extensions) {
                 if (t === OR ? prev : !prev) pushToken(D);
             }
 
+            // A short-circuit marker is pushed before the right operand.
+            // It must not make a name like "order" look like another operator.
             newCurrent();
+            cur.afterOperator = true;
         };
         const callFn = function (name, supplied) {
             // Every second arg should be a comma, but we allow for a trailing comma.
@@ -370,7 +373,7 @@ module.exports = function (wrapped, extensions) {
         // Only recognize an infix operator after a left operand.
         const hasLeftOperand = () => {
             const prev = prevToken();
-            return prev && prev !== ',' && prev.t !== 'op';
+            return prev && prev !== ',' && !cur.afterOperator;
         };
         const isNum = function (c) {
             return c >= '0' && c <= '9';
@@ -609,7 +612,14 @@ module.exports = function (wrapped, extensions) {
                     case ' ':
                         // whitespace, as defined at https://www.w3.org/TR/REC-xml/#NT-S
                         if (cur.v === '') break; // trim leading whitespace
-                        if (!FUNCTION_NAME.test(cur.v)) handleXpathExpr();
+                        // A relative path can start like a function name.
+                        // End it before a word operator, as in "order and ...".
+                        if (
+                            !FUNCTION_NAME.test(cur.v) ||
+                            /^(and|or|div|mod)/.test(input.slice(i + 1))
+                        ) {
+                            handleXpathExpr();
+                        }
                         break;
                     case 'v':
                         // Mad as it seems, according to https://www.w3.org/TR/1999/REC-xpath-19991116/#exprlex,
