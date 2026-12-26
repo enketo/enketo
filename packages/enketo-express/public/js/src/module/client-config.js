@@ -1,4 +1,4 @@
-import utils from './utils';
+import { getEnketoId } from './enketo-id';
 
 // Rendered by webform.pug as a JSON block, since CSP bans inline scripts.
 const configElement = document.getElementById('client-config');
@@ -14,7 +14,7 @@ config.experimentalOptimizations = {
         /[?&]computeAsync\b/.test(window.location.search),
 };
 
-const enketoId = utils.getEnketoId(window.location.pathname);
+const enketoId = getEnketoId(window.location.pathname);
 
 // The server only searches addresses for existing forms, so not in a preview by URL
 config.geocodeURL =
