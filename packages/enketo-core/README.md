@@ -124,6 +124,12 @@ For GMaps layers you have the four options as tiles values: `"GOOGLE_SATELLITE"`
 
 The Google API key that is used for geocoding (in the geo widgets' search box). Can be obtained [here](https://console.developers.google.com/project). Make sure to enable the _GeoCoding API_ service. If you are using Google Maps layers, the same API key is used. Make sure to enable the _Google Maps JavaScript API v3_ service as well in that case (see next item).
 
+This key is visible to anyone who opens a form. To keep the key for geocoding on the server, use `geocodeURL` and only set `googleApiKey` if you are using Google Maps layers.
+
+### geocodeURL
+
+URL on your own server that finds an address for the geo widgets' search box. Enketo Core sends a POST request to it with `{ "address": "..." }` as JSON, and expects `{ "location": { "lat": 1.2, "lng": 3.4 } }`, or `{ "location": null }` when nothing is found. Set it to an empty string to remove the search box. When it's not set, the address and `googleApiKey` are sent directly to Google's Geocoding API.
+
 ### validateContinuously
 
 This setting with the default `false` value determines whether Enketo should validate questions immediately if a related value changes. E.g. if question A has a constraint that depends on question B, this mode would re-validate question A if the value for question B changes. **This mode will slow down form traversal.** When set to `false` that type of validation is only done at the end when the Submit button is clicked or in Pages mode when the user clicks Next.

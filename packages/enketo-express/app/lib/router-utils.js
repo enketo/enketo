@@ -91,7 +91,7 @@ function _encryptedEnketoIdParam(req, res, next, id, key) {
             next();
         } else {
             console.error(
-                `decryption with "${key}" worked but result is not alphanumeric, ignoring result:`,
+                'decryption worked but result is not alphanumeric, ignoring result:',
                 decrypted
             );
             next('route');

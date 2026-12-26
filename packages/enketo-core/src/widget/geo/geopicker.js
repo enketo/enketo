@@ -36,8 +36,8 @@ const maps =
                       '© <a href="http://openstreetmap.org">OpenStreetMap</a> | <a href="www.openstreetmap.org/copyright">Terms</a>',
               },
           ];
-let searchSource =
-    'https://maps.googleapis.com/maps/api/geocode/json?address={address}&sensor=true&key={api_key}';
+const GOOGLE_GEOCODING_URL =
+    'https://maps.googleapis.com/maps/api/geocode/json';
 const googleApiKey = config.googleApiKey || config.google_api_key;
 const iconSingle = L.divIcon({
     iconSize: [16, 24],
@@ -145,6 +145,7 @@ class Geopicker extends Widget {
 
                     if (event.namespace !== 'bysearch' && that.$search) {
                         that.$search.val('');
+                        that._showSearchError(false);
                     }
                 }
             });
@@ -450,6 +451,10 @@ class Geopicker extends Widget {
         this.$search = this.$widget.find('[name="search"]');
         this.$inputGroup = this.$widget.find('.geo-inputs');
 
+        if (!this.props.search) {
+            this.$search.closest('.input-group').remove();
+        }
+
         // add the map canvas
         if (this.props.map) {
             this.$widget.find('.search-bar').removeClass('no-map').after(map);
@@ -675,66 +680,82 @@ class Geopicker extends Widget {
     }
 
     /**
-     * Enables search functionality using the Google Maps API v3
+     * Finds the coordinates of an address, with the configured `geocodeURL` or directly
+     * with Google's Geocoding API.
+     *
+     * @param {string} address - the address to find
+     * @return {Promise<{ lat: number, lng: number } | null | undefined>} the location, if found
+     */
+    async _geocode(address) {
+        if (config.geocodeURL) {
+            const response = await fetch(config.geocodeURL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ address }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`Geocoding failed: ${response.status}`);
+            }
+
+            return (await response.json()).location;
+        }
+
+        const params = new URLSearchParams({ address });
+
+        if (googleApiKey) {
+            params.set('key', googleApiKey);
+        }
+
+        const response = await fetch(`${GOOGLE_GEOCODING_URL}?${params}`);
+
+        return (await response.json()).results?.[0]?.geometry?.location;
+    }
+
+    /**
+     * Enables the address search.
      * This only changes the map view. It does not record geopoints.
      */
     _enableSearch() {
-        const that = this;
-
-        if (googleApiKey) {
-            searchSource = searchSource.replace('{api_key}', googleApiKey);
-        } else {
-            searchSource = searchSource.replace('&key={api_key}', '');
-        }
-
-        this.$search.prop('disabled', false).on('change', function (event) {
-            let address = $(this).val();
+        this.$search.prop('disabled', false).on('change', async (event) => {
+            const address = event.target.value.trim();
             event.stopImmediatePropagation();
 
-            if (address) {
-                address = address.split(/\s+/).join('+');
-                $.get(
-                    searchSource.replace('{address}', address),
-                    (response) => {
-                        let latLng;
-                        if (
-                            response.results &&
-                            response.results.length > 0 &&
-                            response.results[0].geometry &&
-                            response.results[0].geometry.location
-                        ) {
-                            latLng = response.results[0].geometry.location;
-                            that._updateMap(
-                                [latLng.lat, latLng.lng],
-                                defaultZoom
-                            );
-                            that.$search
-                                .closest('.input-group')
-                                .removeClass('has-error');
-                        } else {
-                            // TODO: add error message
-                            that.$search
-                                .closest('.input-group')
-                                .addClass('has-error');
-                            console.warn(`Location "${address}" not found`);
-                        }
-                    },
-                    'json'
-                )
-                    .fail(() => {
-                        // TODO: add error message
-                        that.$search
-                            .closest('.input-group')
-                            .addClass('has-error');
-                        console.error(
-                            'Error. Geocoding service may not be available or app is offline'
-                        );
-                    })
-                    .always(() => {
-                        // Ignore error
-                    });
+            if (!address) {
+                this._showSearchError(false);
+
+                return;
+            }
+
+            let location;
+
+            try {
+                location = await this._geocode(address);
+
+                if (!location) {
+                    console.warn(`Location "${address}" not found`);
+                }
+            } catch (error) {
+                console.error(
+                    'Error. Geocoding service may not be available or app is offline',
+                    error
+                );
+            }
+
+            // TODO: add error message
+            this._showSearchError(!location);
+
+            if (location) {
+                this._updateMap([location.lat, location.lng], defaultZoom);
             }
         });
+    }
+
+    /**
+     * @param {boolean} hasError - whether the last search failed
+     */
+    _showSearchError(hasError) {
+        this.$search.closest('.input-group').toggleClass('has-error', hasError);
     }
 
     /**
@@ -1522,7 +1543,7 @@ class Geopicker extends Widget {
             !support.touch ||
             props.appearances.includes('maps') ||
             props.appearances.includes('placement-map');
-        props.search = props.map;
+        props.search = props.map && config.geocodeURL !== '';
         props.touch = support.touch;
         props.wide =
             this.question.clientWidth /

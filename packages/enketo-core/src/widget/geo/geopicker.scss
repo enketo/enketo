@@ -150,6 +150,10 @@ $input-button-border: 2px solid #aaaaaa;
             border-bottom-right-radius: 0; //display: table-cell; //border-right: none;
         }
 
+        .has-error [name='search'] {
+            border-color: $state-danger-text;
+        }
+
         .hide-map-btn {
             display: none;
         }

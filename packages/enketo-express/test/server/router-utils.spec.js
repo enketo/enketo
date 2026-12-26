@@ -63,7 +63,7 @@ describe('Router utilities', () => {
 
         it('should pass "route" when decrypted id is invalid', () => {
             const originalConsoleError = console.error;
-            console.error = () => {};
+            console.error = sinon.fake();
             const req = {};
             const res = {};
             const next = sinon.fake();
@@ -75,6 +75,10 @@ describe('Router utilities', () => {
             routerUtils.encryptedEnketoIdSingle(req, res, next, id);
             expect(req).should.not.have.property('enketoId');
             expect(next).to.have.been.calledWith('route');
+            expect(console.error).to.have.callCount(1);
+            expect(console.error.firstCall.args.join(' ')).not.to.contain(
+                routerUtils.idEncryptionKeys.singleOnce
+            );
             console.error = originalConsoleError;
         });
     });

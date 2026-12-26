@@ -130,7 +130,8 @@ Which analytics service you'd like to use, either `"google"` or `"piwik"` or if 
 ### google
 
 - analytics -> measurementId: The Measurement Id that Google has assigned to your domain's stream if you choose to collect statistics on Enketo Express' usage using Google's Analytics product as your data processer ([Google Ads Data Processing Terms](https://business.safety.google/adsprocessorterms/)). Required if google service is selected under [analytics](#analytics).
-- api key: The Google API key that is used for geocoding (i.e. the search box in the geo widgets). Can be obtained [here](https://console.developers.google.com/project). Make sure to enable the _GeoCoding API_ service. If you are using Google Maps layers, the same API key is used. Make sure to enable the _Google Maps JavaScript API v3_ service as well in that case (see next item).
+- api key: The Google API key that is used for geocoding (i.e. the search box in the geo widgets). Can be obtained [here](https://console.developers.google.com/project). Make sure to enable the _GeoCoding API_ service. Enketo's server makes these requests, so the key isn't sent to browsers, unless you use Google Maps layers without a `maps api key`. In that case, set that key first, because the layers stop working with the following restrictions. In the Google Cloud console, restrict the key to the _GeoCoding API_ and to the IP address of your server, and set a daily quota for the _GeoCoding API_ to limit the costs. Enketo doesn't limit the number of searches itself, and anyone with a link to a form can use them. Without a key, the geo widgets have no search box.
+- maps api key: The Google API key that is used for Google Maps layers (see [maps](#maps)), only useful if you use those. If it isn't set, these layers use `api key`, which is then visible in browsers. Make sure to enable the _Google Maps JavaScript API v3_ service. ⚠️ This key is visible to anyone who opens a form, so use a different key than `api key`, and restrict it in the Google Cloud console to the _Google Maps JavaScript API_ and to your Enketo domain (HTTP referrers).
 
 ### piwik
 
@@ -156,7 +157,7 @@ The `maps` configuration can include an array of Mapbox TileJSON objects (or a s
 } ]
 ```
 
-For GMaps layers you have the four options as tiles values: `"GOOGLE_SATELLITE"`, `"GOOGLE_ROADMAP"`, `"GOOGLE_HYBRID"`, `"GOOGLE_TERRAIN"`. You can also add other TileJSON properties, such as minZoom, maxZoom, id, referrerPolicy to all layers.
+For GMaps layers you have the four options as tiles values: `"GOOGLE_SATELLITE"`, `"GOOGLE_ROADMAP"`, `"GOOGLE_HYBRID"`, `"GOOGLE_TERRAIN"`. You can also add other TileJSON properties, such as minZoom, maxZoom, id, referrerPolicy to all layers. Google Maps layers need a Google API key, preferably a separate `maps api key` (see [google](#google)).
 
 ## query parameter to pass to submission
 

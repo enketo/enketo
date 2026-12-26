@@ -67,7 +67,8 @@
         "analytics": {
             "measurementId": ""
         },
-        "api key": ""
+        "api key": "",
+        "maps api key": ""
     },
     "piwik": {
         "analytics": {
