@@ -49,12 +49,14 @@ describe('Config Model', () => {
     });
 
     afterEach(() => {
+        // Restoring sets the variables again, so delete them afterwards
+        sandbox.restore();
+
         assignedEnvKeys.forEach((key) => {
             delete process.env[key];
         });
 
         assignedEnvKeys.length = 0;
-        sandbox.restore();
     });
 
     it('should return default list of themes', () => {
@@ -185,6 +187,35 @@ describe('Config Model', () => {
             expect(config.server.maps[0].tiles).to.deep.equal(['a', 'b']);
             expect(config.server.maps[1].tiles).to.deep.equal(['c']);
             expect(config.server.maps[2].tiles).to.deep.equal(['d', 'e']);
+        });
+
+        it('does not send the Google API key for geocoding to the browser', () => {
+            stubEnv('ENKETO_GOOGLE_API_KEY', 'secret');
+            stubEnv('ENKETO_MAPS_0_TILES_0', 'GOOGLE_SATELLITE');
+            config = loadConfig();
+            expect(config.server.google['api key']).to.equal('secret');
+            expect(config.client.geocoding).to.equal(true);
+            expect(JSON.stringify(config.client)).not.to.contain('secret');
+            expect(console.warn).to.have.been.calledWithMatch('maps api key');
+        });
+
+        it('only sends the Google Maps API key to the browser if there is a Google Maps layer', () => {
+            stubEnv('ENKETO_GOOGLE_MAPS_API_KEY', 'public');
+            config = loadConfig();
+            expect(config.client.googleApiKey).to.equal('');
+            expect(config.client.geocoding).to.equal(false);
+
+            stubEnv('ENKETO_MAPS_0_TILES_0', 'GOOGLE_SATELLITE');
+            config = loadConfig();
+            expect(config.client.googleApiKey).to.equal('public');
+        });
+
+        it('loads without map layers', () => {
+            stubEnv('ENKETO_GOOGLE_MAPS_API_KEY', 'public');
+            fs.readFileSync.withArgs(localConfigPath).returns('{"maps": null}');
+            config = loadConfig();
+            expect(config.client.maps).to.equal(null);
+            expect(config.client.googleApiKey).to.equal('');
         });
 
         it('passes through a complex redis main URL', () => {

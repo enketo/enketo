@@ -30,6 +30,12 @@ export default /** @type {const} */ ({
         },
     ],
     googleApiKey: '',
+    /**
+     * URL that searches addresses on behalf of the geo widgets, to keep the Google API key
+     * on the server. An empty string disables the search. When it's not set, the widgets
+     * send `googleApiKey` directly to Google's Geocoding API.
+     */
+    geocodeURL: undefined,
     repeatOrdinals: false,
     validateContinuously: false,
     validatePage: true,

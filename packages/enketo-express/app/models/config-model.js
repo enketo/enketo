@@ -321,6 +321,18 @@ if (config['id length'] < 4) {
     config['id length'] = 31;
 }
 
+const usesGoogleMaps =
+    Array.isArray(config.maps) &&
+    config.maps.some((map) =>
+        /^GOOGLE_(SATELLITE|ROADMAP|HYBRID|TERRAIN)/.test(map?.tiles)
+    );
+
+if (usesGoogleMaps && !config.google['maps api key']) {
+    console.warn(
+        'Google Maps layers need the "google" > "maps api key" setting. The "api key" setting is no longer sent to browsers.'
+    );
+}
+
 module.exports = {
     /**
      * @type { object }
@@ -330,7 +342,9 @@ module.exports = {
      * @type { object }
      */
     client: {
-        googleApiKey: config.google['api key'],
+        // Public, unlike `google['api key']`, which must not be sent to the browser
+        googleApiKey: usesGoogleMaps ? config.google['maps api key'] : '',
+        geocoding: Boolean(config.google['api key']),
         maps: config.maps,
         modernBrowsersURL: 'modern-browsers',
         supportEmail: config.support.email,
