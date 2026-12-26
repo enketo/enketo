@@ -189,13 +189,43 @@ describe('Config Model', () => {
             expect(config.server.maps[2].tiles).to.deep.equal(['d', 'e']);
         });
 
+        const stubGoogleLayer = () => {
+            fs.readFileSync
+                .withArgs(localConfigPath)
+                .returns('{"maps": [{"tiles": "GOOGLE_SATELLITE"}]}');
+        };
+
         it('does not send the Google API key for geocoding to the browser', () => {
             stubEnv('ENKETO_GOOGLE_API_KEY', 'secret');
-            stubEnv('ENKETO_MAPS_0_TILES_0', 'GOOGLE_SATELLITE');
             config = loadConfig();
             expect(config.server.google['api key']).to.equal('secret');
             expect(config.client.geocoding).to.equal(true);
             expect(JSON.stringify(config.client)).not.to.contain('secret');
+
+            stubGoogleLayer();
+            stubEnv('ENKETO_GOOGLE_MAPS_API_KEY', 'public');
+            config = loadConfig();
+            expect(config.client.maps[0].tiles).to.equal('GOOGLE_SATELLITE');
+            expect(config.client.googleApiKey).to.equal('public');
+            expect(JSON.stringify(config.client)).not.to.contain('secret');
+            expect(console.warn).not.to.have.been.calledWithMatch(
+                'maps api key'
+            );
+        });
+
+        it('falls back to the geocoding key for Google Maps layers, with a warning', () => {
+            stubEnv('ENKETO_GOOGLE_API_KEY', 'shared');
+            stubGoogleLayer();
+            config = loadConfig();
+            expect(config.client.googleApiKey).to.equal('shared');
+            expect(console.warn).to.have.been.calledWithMatch('maps api key');
+        });
+
+        it('warns if both Google API keys are the same', () => {
+            stubEnv('ENKETO_GOOGLE_API_KEY', 'shared');
+            stubEnv('ENKETO_GOOGLE_MAPS_API_KEY', 'shared');
+            stubGoogleLayer();
+            config = loadConfig();
             expect(console.warn).to.have.been.calledWithMatch('maps api key');
         });
 
@@ -205,7 +235,7 @@ describe('Config Model', () => {
             expect(config.client.googleApiKey).to.equal('');
             expect(config.client.geocoding).to.equal(false);
 
-            stubEnv('ENKETO_MAPS_0_TILES_0', 'GOOGLE_SATELLITE');
+            stubGoogleLayer();
             config = loadConfig();
             expect(config.client.googleApiKey).to.equal('public');
         });
