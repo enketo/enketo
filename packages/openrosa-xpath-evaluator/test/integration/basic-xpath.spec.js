@@ -6,6 +6,15 @@ const {
 } = require('./helpers');
 
 describe('basic xpath', () => {
+    for (const path of ['child:: order', 'group/ order', 'group / order']) {
+        it(`keeps the node test in ${path} with its path`, () => {
+            initDoc(
+                '<root><item><order>2</order><group><order>2</order></group></item></root>'
+            );
+            assertTrue(`/root/item[${path}=2]`);
+        });
+    }
+
     it('keeps a node name separate from a following operator', () => {
         initDoc('<root><item><order>2</order><class>abc</class></item></root>');
         assertTrue('/root/item[2=order and contains(class, "b")]');
