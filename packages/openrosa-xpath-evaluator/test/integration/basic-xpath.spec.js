@@ -1,6 +1,14 @@
-const { assertFalse, assertTrue } = require('./helpers');
+const { assertFalse, assertTrue, initDoc } = require('./helpers');
 
 describe('basic xpath', () => {
+    for (const name of ['order', 'android', 'division', 'model']) {
+        it(`recognizes ${name} as a node name in predicates`, () => {
+            initDoc(`<root><item><${name}>2</${name}></item></root>`);
+            assertTrue(`/root/item[${name}=2]`);
+            assertFalse(`/root/item[1=${name}]`);
+        });
+    }
+
     describe('comparing node values', () => {
         describe('to integer values', () => {
             it('should support equality operator', () => {

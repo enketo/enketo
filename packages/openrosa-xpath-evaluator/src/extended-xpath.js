@@ -366,6 +366,12 @@ module.exports = function (wrapped, extensions) {
             const peeked = peek().tokens;
             return peeked[peeked.length - 1];
         };
+        // XPath operator names can also start a node name, e.g. "order".
+        // Only recognize an infix operator after a left operand.
+        const hasLeftOperand = () => {
+            const prev = prevToken();
+            return prev && prev !== ',' && prev.t !== 'op';
+        };
         const isNum = function (c) {
             return c >= '0' && c <= '9';
         };
@@ -527,13 +533,7 @@ module.exports = function (wrapped, extensions) {
                     case '*':
                         {
                             // check if part of an XPath expression
-                            const prev = prevToken();
-                            if (
-                                !prev ||
-                                prev === ',' ||
-                                prev.t === 'op' ||
-                                cur.v
-                            ) {
+                            if (!hasLeftOperand() || cur.v) {
                                 cur.v += c;
                                 break;
                             }
@@ -615,7 +615,7 @@ module.exports = function (wrapped, extensions) {
                         // Mad as it seems, according to https://www.w3.org/TR/1999/REC-xpath-19991116/#exprlex,
                         // there is no requirement for ExprWhitespace before or after any
                         // ExprToken, including OperatorName.
-                        if (cur.v === 'di') {
+                        if (cur.v === 'di' && hasLeftOperand()) {
                             // OperatorName: 'div'
                             pushOp(DIV);
                         } else cur.v += c;
@@ -624,7 +624,7 @@ module.exports = function (wrapped, extensions) {
                         // Mad as it seems, according to https://www.w3.org/TR/1999/REC-xpath-19991116/#exprlex,
                         // there is no requirement for ExprWhitespace before or after any
                         // ExprToken, including OperatorName.
-                        if (cur.v === 'o') {
+                        if (cur.v === 'o' && hasLeftOperand()) {
                             // OperatorName: 'or'
                             pushOp(OR);
                         } else cur.v += c;
@@ -633,10 +633,10 @@ module.exports = function (wrapped, extensions) {
                         // Mad as it seems, according to https://www.w3.org/TR/1999/REC-xpath-19991116/#exprlex,
                         // there is no requirement for ExprWhitespace before or after any
                         // ExprToken, including OperatorName.
-                        if (cur.v === 'an') {
+                        if (cur.v === 'an' && hasLeftOperand()) {
                             // OperatorName: 'and'
                             pushOp(AND);
-                        } else if (cur.v === 'mo') {
+                        } else if (cur.v === 'mo' && hasLeftOperand()) {
                             // OperatorName: 'mod'
                             pushOp(MOD);
                         } else cur.v += c;
