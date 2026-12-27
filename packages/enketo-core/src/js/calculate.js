@@ -6,6 +6,7 @@ import config from 'enketo/config';
 import { getAncestors, getSiblingElementsAndSelf } from './dom-utils';
 import events from './event';
 import { getCurrentPosition } from './geolocation';
+import { stripSecondaryInstancePaths } from './utils';
 
 /**
  * @typedef {import('./form').Form} Form
@@ -82,7 +83,8 @@ export default {
         } else {
             nodes = this.form
                 .getRelatedNodes('data-calculate', filter, updated)
-                .get();
+                .get()
+                .filter((control) => this._isDependent(control, updated.nodes));
         }
 
         nodes.forEach((control) => {
@@ -156,6 +158,34 @@ export default {
                 this._updateCalc(control, props, emptyNonRelevant);
             }
         });
+    },
+
+    /**
+     * Determines whether a calculation depends on updated nodes. `getRelatedNodes` matches by node name only, so
+     * its result includes calculations that refer to a node with the same name in a secondary instance.
+     *
+     * @param {Element} control - view element containing calculation
+     * @param {string[] | null} [nodeNames] - names of the updated nodes, if known
+     * @return {boolean} whether the calculation has to be updated
+     */
+    _isDependent(control, nodeNames) {
+        const expr = this.form.input.getCalculation(control);
+
+        if (!nodeNames?.length || !expr.includes('instance(')) {
+            return true;
+        }
+
+        const primaryInstance = this.form.model.xml.querySelector('instance');
+        const primaryExpr = stripSecondaryInstancePaths(
+            expr,
+            primaryInstance?.id
+        );
+
+        return [...nodeNames, '*'].some((nodeName) =>
+            [' ', ')', ',', ']', '['].some((end) =>
+                `${primaryExpr} `.includes(`/${nodeName}${end}`)
+            )
+        );
     },
 
     /**

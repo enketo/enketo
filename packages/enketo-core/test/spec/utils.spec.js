@@ -253,3 +253,29 @@ describe('stripInvalidXmlCharacters', () => {
         ).to.equal('Patient name: John Doe');
     });
 });
+
+describe('Stripping paths into secondary instances', () => {
+    [
+        ['/data/a + /data/b', '/data/a + /data/b'],
+        ["instance('x')/root/item/a", ''],
+        ['instance( "x" )/root/item/a , /data/a', ' , /data/a'],
+        [
+            "concat(instance('x')/root/item[b = /data/b ]/a, /data/a )",
+            'concat([b = /data/b ], /data/a )',
+        ],
+        [
+            "instance('x')/root/item[b = instance('y')/root/item[c = /data/c ]/b][1]/a",
+            '[b = [c = /data/c ]][1]',
+        ],
+        ["instance('x')/root/item[b = ']/a']/a", "[b = ']/a']"],
+        ["concat('instance(1)', /data/a )", "concat('instance(1)', /data/a )"],
+        ["my-instance('x')/root/a", "my-instance('x')/root/a"],
+        ["instance('main')/data/a", "instance('main')/data/a"],
+    ].forEach(([expr, expected]) => {
+        it(`works for ${expr}`, () => {
+            expect(utils.stripSecondaryInstancePaths(expr, 'main')).to.equal(
+                expected
+            );
+        });
+    });
+});

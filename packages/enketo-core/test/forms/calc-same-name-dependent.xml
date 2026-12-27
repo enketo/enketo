@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<h:html xmlns="http://www.w3.org/2002/xforms" xmlns:ev="http://www.w3.org/2001/xml-events" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:jr="http://openrosa.org/javarosa" xmlns:odk="http://www.opendatakit.org/xforms" xmlns:orx="http://openrosa.org/xforms" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <h:head>
+        <h:title>calc-same-name-dependent</h:title>
+        <model odk:xforms-version="1.0.0">
+            <instance>
+                <data id="calc-same-name-dependent">
+                    <trigger>1</trigger>
+                    <a />
+                    <b />
+                    <meta>
+                        <instanceID />
+                    </meta>
+                </data>
+            </instance>
+            <instance id="lookup">
+                <root>
+                    <a>suffix</a>
+                </root>
+            </instance>
+            <bind nodeset="/data/trigger" type="string" />
+            <bind calculate="concat( /data/trigger , '-', /data/b )" nodeset="/data/a" type="string" />
+            <bind calculate="concat( /data/trigger , instance('lookup')/root/a)" nodeset="/data/b" type="string" />
+            <bind jr:preload="uid" nodeset="/data/meta/instanceID" readonly="true()" type="string" />
+        </model>
+    </h:head>
+    <h:body>
+        <input ref="/data/trigger">
+            <label>trigger</label>
+        </input>
+        <input ref="/data/a">
+            <label>a</label>
+        </input>
+        <input ref="/data/b">
+            <label>b</label>
+        </input>
+    </h:body>
+</h:html>
