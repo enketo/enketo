@@ -661,7 +661,16 @@ const substringAfter = (haystack: string, needle: string) =>
  * the original commentary was found to be wrong! The recursion was certainly in
  * use, and without it some snapshot tests failed.
  */
-const stripFilter = (expression: string) => expression.replace(/\[.*?\]/g, '');
+const stripFilter = (expression: string): string => {
+    // Matches filters that don't contain another filter, so nested ones are
+    // stripped from the inside out.
+    const stripped = expression.replace(
+        /\[(?:[^[\]"']|"[^"]*"|'[^']*')*\]/g,
+        ''
+    );
+
+    return stripped === expression ? expression : stripFilter(stripped);
+};
 
 /**
  * This is a replacement for the dynamic logic in the XSL template

@@ -832,6 +832,26 @@ describe('transformer', () => {
             expect(result.form).to.match(MATCH);
         });
 
+        it.each([
+            ['a line feed', "[selected('a b', 'a')&#10; or name != '']"],
+            ['a carriage return', "[selected('a b',&#xD;'a')]"],
+            ['a nested filter', '[name = /rank/ranks[position() = 1]/a]'],
+            ['brackets in strings', '[name != "]" and name != \'[\']'],
+            ['multiple filters', "[name != 'a']&#10;[name != 'b']"],
+        ])('works for itemset nodesets with %s', async (_, filter) => {
+            const result = await transform({
+                xform: xform.replace(
+                    REPLACE,
+                    `instance('holiday')/root/item${filter}`.replace(
+                        /"/g,
+                        '&quot;'
+                    )
+                ),
+            });
+
+            expect(result.form).to.match(MATCH);
+        });
+
         it.skip('works for itemset nodesets using a simple randomize() with complex multi-parameter predicate function', async () => {
             const result = await transform({
                 xform: xform.replace(
