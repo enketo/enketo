@@ -1,3 +1,4 @@
+import { getXPath } from 'enketo-core/src/js/dom-utils';
 import { FormModel } from 'enketo-core/src/js/form-model';
 import support from 'enketo-core/src/js/support';
 import gui from './module/gui';
@@ -327,10 +328,14 @@ export function getValidatedDefaults(modelStr, defaults) {
  *
  * @param {string} modelStr - XForm model XML string
  * @param {object} validatedDefaults - already-validated path/value map from getValidatedDefaults
- * @return {string|null} instance XML string, or null if no defaults to apply
+ * @return {{ instanceStr: string|null, prefilledPaths: string[] }} instance XML string, or null if no defaults to apply, and the paths of the nodes with a default
  */
-function _prepareInstance(modelStr, validatedDefaults) {
-    if (!Object.keys(validatedDefaults).length) return null;
+export function prepareInstance(modelStr, validatedDefaults) {
+    const prefilledPaths = [];
+
+    if (!Object.keys(validatedDefaults).length) {
+        return { instanceStr: null, prefilledPaths };
+    }
 
     const model = new FormModel(modelStr, { full: false });
     model.init();
@@ -341,12 +346,19 @@ function _prepareInstance(modelStr, validatedDefaults) {
             // TODO: would be good to not include nodes that weren't in the defaults parameter
             // HOWEVER, that would also set number of repeats to 0, which may be undesired
             // TODO: would be good to just pass model along instead of converting to string first
-            model.node(path).setVal(validatedDefaults[path]);
+            const node = model.node(path);
+            const elements = node.getElements();
+            // The value is only set if the path matches a single node. The original path may
+            // depend on values, so it may not match the same node afterwards.
+            if (elements.length === 1) {
+                prefilledPaths.push(getXPath(elements[0], 'instance', true));
+            }
+            node.setVal(validatedDefaults[path]);
             instanceStr = model.getStr();
         }
     }
 
-    return instanceStr;
+    return { instanceStr, prefilledPaths };
 }
 
 function _init(formParts) {
@@ -358,12 +370,16 @@ function _init(formParts) {
         formParts.model,
         settings.defaults
     );
+    const { instanceStr, prefilledPaths } = prepareInstance(
+        formParts.model,
+        validatedDefaults
+    );
 
     return controller
         .init(formEl, {
             modelStr: formParts.model,
-            instanceStr: _prepareInstance(formParts.model, validatedDefaults),
-            prefilledPaths: Object.keys(validatedDefaults),
+            instanceStr,
+            prefilledPaths,
             validatedDefaults,
             external: formParts.externalData,
             survey: formParts,
