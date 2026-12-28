@@ -56,7 +56,7 @@ function parseFunctionFromExpression(expr, func) {
 
 // `*` is only part of a path at the start of a step, otherwise it's a multiplication.
 const INSTANCE_PATH_TOKEN =
-    /(?<![\w.-])instance\(\s*(?:"([^"]*)"|'([^']*)')\s*\)|"[^"]*"|'[^']*'|\/+(?:(?:[\w-]+::|@)?\*|[^\s/[\]()"',=<>!+|*]*)|[^]/g;
+    /(?<![\w.-])instance\(\s*(?:"([^"]*)"|'([^']*)')\s*\)|"[^"]*"|'[^']*'|\/+(?:(?:[\w-]+::|@)?(?:[^\s/[\]()"',=<>!+|*:]+:)?\*|[^\s/[\]()"',=<>!+|*]*)|[^]/g;
 
 /**
  * Removes paths that start with `instance('id')` from an expression. The predicates of
