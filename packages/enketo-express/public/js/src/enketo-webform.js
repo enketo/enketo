@@ -348,13 +348,14 @@ export function prepareInstance(modelStr, validatedDefaults) {
             // TODO: would be good to just pass model along instead of converting to string first
             const node = model.node(path);
             const elements = node.getElements();
-            // The value is only set if the path matches a single node. The original path may
-            // depend on values, so it may not match the same node afterwards.
+            // A value can only be set if the path matches a single node.
             if (elements.length === 1) {
+                // The original path may depend on values, so it may not match the same node
+                // afterwards.
                 prefilledPaths.push(getXPath(elements[0], 'instance', true));
+                node.setVal(validatedDefaults[path]);
+                instanceStr = model.getStr();
             }
-            node.setVal(validatedDefaults[path]);
-            instanceStr = model.getStr();
         }
     }
 

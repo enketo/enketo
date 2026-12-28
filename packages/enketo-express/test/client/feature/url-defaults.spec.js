@@ -153,12 +153,20 @@ describe('URL defaults (prepareInstance)', () => {
         expect(result.prefilledPaths).to.deep.equal(['/myform/person[2]/age']);
     });
 
-    it('does not return a path that matches several nodes, because no value is set', () => {
+    it('returns no instance if the path matches several nodes', () => {
+        expect(
+            prepareInstance(REPEAT_MODEL, { '/myform/person/age': '30' })
+        ).to.deep.equal({ instanceStr: null, prefilledPaths: [] });
+    });
+
+    it('ignores a path that matches several nodes if there are other defaults', () => {
         const result = prepareInstance(REPEAT_MODEL, {
+            '/myform/name': 'Alice',
             '/myform/person/age': '30',
         });
 
+        expect(result.instanceStr).to.contain('<name>Alice</name>');
         expect(result.instanceStr).not.to.contain('30');
-        expect(result.prefilledPaths).to.deep.equal([]);
+        expect(result.prefilledPaths).to.deep.equal(['/myform/name']);
     });
 });
