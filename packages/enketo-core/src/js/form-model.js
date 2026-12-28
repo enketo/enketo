@@ -226,7 +226,7 @@ FormModel.prototype.init = function () {
             // The first dataupdate event will fire in response to the instance-first-load event.
             this.setInstanceIdAndDeprecatedId();
 
-            if (!this.data.instanceStr) {
+            if (!this.data.instanceStr || this.data.prefilledPaths?.length) {
                 // Only dispatch for newly created records
                 this.events.dispatchEvent(event.InstanceFirstLoad());
             }
@@ -337,6 +337,17 @@ FormModel.prototype.getSecondaryInstance = function (id) {
  */
 FormModel.prototype.node = function (selector, index, filter) {
     return new Nodeset(selector, index, filter, this);
+};
+
+/**
+ * Returns the nodes with a value that was provided for a new record.
+ *
+ * @return {Element[]} model nodes
+ */
+FormModel.prototype.getPrefilledNodes = function () {
+    return (this.data.prefilledPaths || []).flatMap((path) =>
+        this.node(path).getElements()
+    );
 };
 
 /**

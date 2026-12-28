@@ -9,6 +9,7 @@
  * @typedef FormDataObj
  * @property {string} modelStr -  XML Model as string
  * @property {string} [instanceStr] - (partial) XML instance to load
+ * @property {string[]} [prefilledPaths] - Paths of the values in instanceStr that were provided for a new record (e.g. in the URL). If there are any, the record is treated as new, and its default values don't replace the provided values.
  * @property {boolean} [submitted] - Flag to indicate whether data was submitted before
  * @property {Array<ExternalInstance | null | undefined>} [external] - Array of external data objects, required for each external data instance in the XForm
  * @property {string} [external.id] - ID of external instance

@@ -1,6 +1,7 @@
 import loadForm from '../helpers/load-form';
 import forms from '../mock/forms';
 import { Form } from '../../src/js/form';
+import { FormModel } from '../../src/js/form-model';
 import events from '../../src/js/event';
 
 /*
@@ -21,6 +22,67 @@ describe('setvalue action to populate defaults', () => {
         const form1 = loadForm('setvalue.xml');
         form1.init();
         expect(form1.model.xml.querySelector('b').textContent).to.equal('7');
+    });
+
+    describe('in a record with provided values', () => {
+        /**
+         * @param {Record<string, string>} values
+         * @param {boolean} [isNew]
+         */
+        const loadFormWithValues = (values, isNew = true) => {
+            const model = new FormModel(forms['setvalue.xml'].xml_model, {
+                full: false,
+            });
+            model.init();
+            Object.entries(values).forEach(([path, value]) => {
+                model.node(path).setVal(value);
+            });
+            const form = loadForm('setvalue.xml', model.getStr());
+            if (isNew) {
+                form.model.data.prefilledPaths = Object.keys(values);
+            }
+            form.init();
+
+            return form;
+        };
+
+        it('populates the other questions of a new record', () => {
+            const form = loadFormWithValues({ '/data/c': 'foo' });
+
+            expect(form.model.xml.querySelector('c').textContent).to.equal(
+                'foo'
+            );
+            expect(form.model.xml.querySelector('a').textContent).to.equal(
+                'initialized'
+            );
+        });
+
+        it('uses the provided values', () => {
+            const form = loadFormWithValues({ '/data/c': 'foo' });
+
+            expect(form.model.xml.querySelector('b').textContent).to.equal('3');
+        });
+
+        it('does not replace the provided values', () => {
+            const form = loadFormWithValues({
+                '/data/a': 'provided',
+                '/data/b': '99',
+            });
+
+            expect(form.model.xml.querySelector('a').textContent).to.equal(
+                'provided'
+            );
+            expect(form.model.xml.querySelector('b').textContent).to.equal(
+                '99'
+            );
+        });
+
+        it('does not populate an existing record', () => {
+            const form = loadFormWithValues({ '/data/c': 'foo' }, false);
+
+            expect(form.model.xml.querySelector('a').textContent).to.equal('');
+            expect(form.model.xml.querySelector('b').textContent).to.equal('');
+        });
     });
 
     describe('inside repeats', () => {

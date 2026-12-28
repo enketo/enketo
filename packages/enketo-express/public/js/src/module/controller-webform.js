@@ -44,6 +44,7 @@ const formOptions = {
  * @typedef ControllerWebformInitData
  * @property {string} modelStr
  * @property {string} instanceStr
+ * @property {string[]} [prefilledPaths] - paths of the URL default values in instanceStr
  * @property {object} [validatedDefaults] - pre-validated URL default values from getValidatedDefaults
  * @property {Document[]} external
  * @property {Survey} survey
@@ -84,6 +85,8 @@ function init(formEl, data, loadErrors = []) {
             ) {
                 records.setActive(records.getAutoSavedKey());
                 data.instanceStr = record.xml;
+                // This isn't a new record, so its default values have already been set.
+                data.prefilledPaths = [];
             }
 
             data.submitted = Boolean(data.isEditing);

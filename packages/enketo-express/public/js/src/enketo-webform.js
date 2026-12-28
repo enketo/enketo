@@ -363,6 +363,7 @@ function _init(formParts) {
         .init(formEl, {
             modelStr: formParts.model,
             instanceStr: _prepareInstance(formParts.model, validatedDefaults),
+            prefilledPaths: Object.keys(validatedDefaults),
             validatedDefaults,
             external: formParts.externalData,
             survey: formParts,
