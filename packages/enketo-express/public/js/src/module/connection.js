@@ -79,6 +79,9 @@ function getOnlineStatus() {
 /**
  * Uploads a complete record
  *
+ * If a batch fails, the promise rejects with an error that has `isPartlyAccepted` set. It is
+ * true if the server already accepted an earlier batch, and thus has the record.
+ *
  * @param  { EnketoRecord } record
  * @return { Promise<UploadBatchResult> }
  */
@@ -103,11 +106,17 @@ function _uploadRecord(record) {
         .reduce(
             (prevPromise, batch) =>
                 prevPromise.then((results) =>
-                    _uploadBatch(batch).then((result) => {
-                        results.push(result);
+                    _uploadBatch(batch).then(
+                        (result) => {
+                            results.push(result);
 
-                        return results;
-                    })
+                            return results;
+                        },
+                        (error) => {
+                            error.isPartlyAccepted = results.length > 0;
+                            throw error;
+                        }
+                    )
                 ),
             resultsPromise
         )
