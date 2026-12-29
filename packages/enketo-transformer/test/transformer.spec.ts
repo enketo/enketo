@@ -261,6 +261,68 @@ describe('transformer', () => {
                 "<em>$' is $` this $&amp; the $$ real $0 $&lt;life&gt;?</em>"
             );
         });
+
+        it.each(['$$$0', '---output-0'])(
+            'leaves the text %s in a form as is',
+            async (text) => {
+                const fixture = await getXForm('formatted-output.xml');
+                // The id comes before the label in the HTML
+                const xform = fixture.replace(
+                    'id="output"',
+                    () => `id="${text}"`
+                );
+                const { form } = await transform({ xform });
+
+                expect(form).to.contain(`data-form-id="${text}"`);
+                expect(form).to.contain(
+                    'formatted: <em><span class="or-output" data-value="/output/txt"> </span></em> and'
+                );
+            }
+        );
+
+        it.each([
+            [
+                'link',
+                '[a](http://example.org/?b=1&amp;c=OUTPUT)',
+                'href="http://example.org/?b=1&amp;c="',
+            ],
+            ['link host', '[a](https://OUTPUT/b)', 'href="https://"'],
+            [
+                'style',
+                '&lt;span style="color: red; width: OUTPUT"&gt;a&lt;/span&gt;',
+                'style="color: red; width: "',
+            ],
+        ])('cuts a %s at an <output>', async (_name, label, expected) => {
+            const fixture = await getXForm('formatted-output.xml');
+            const xform = fixture.replace(
+                /<label>.*<\/label>/,
+                () =>
+                    `<label>${label.replace(
+                        'OUTPUT',
+                        '<output value=" onmouseover=alert`1` "/>'
+                    )}</label>`
+            );
+            const { form } = await transform({ xform });
+
+            expect(form).to.not.contain('onmouseover');
+            expect(form).to.contain(expected);
+        });
+
+        it.each([
+            '[x](onmouseover=alert`1`&lt;!--)',
+            '[x](title=<output value="&apos; onmouseover=alert`1` &apos;"/>)',
+        ])('does not add attributes from a style with %s', async (style) => {
+            const fixture = await getXForm('formatted-output.xml');
+            const xform = fixture.replace(
+                /<label>.*<\/label>/,
+                () =>
+                    `<label>&lt;span style="${style}"&gt;a&lt;/span&gt;</label>`
+            );
+            const { form } = await transform({ xform });
+            const doc = parser.parseFromString(form, 'text/html');
+
+            expect(doc.querySelectorAll('[onmouseover], [title]')).to.be.empty;
+        });
     });
 
     describe('does not render markdown', () => {

@@ -15,16 +15,18 @@ const md5 = (message: string | Buffer) => {
 };
 
 const basePath = fileURLToPath(new URL('..', import.meta.url));
-const XSL_FORM = readFileSync(
-    resolve(basePath, './src/xsl/openrosa2html5form.xsl'),
-    'utf-8'
-);
-const XSL_MODEL = readFileSync(
-    resolve(basePath, './src/xsl/openrosa2xmlmodel.xsl'),
-    'utf-8'
-);
+// Enketo Express caches transformed forms by `VERSION`, so it has to change
+// whenever the output of a transform can change.
+const SOURCES = [
+    'xsl/openrosa2html5form.xsl',
+    'xsl/openrosa2xmlmodel.xsl',
+    'markdown.ts',
+    'transformer.ts',
+]
+    .map((path) => readFileSync(resolve(basePath, 'src', path), 'utf-8'))
+    .join('');
 const PACKAGE_VERSION = pkg.version;
-const VERSION = md5(`${XSL_FORM}${XSL_MODEL}${PACKAGE_VERSION}`);
+const VERSION = md5(`${SOURCES}${PACKAGE_VERSION}`);
 
 type Browser = 'firefox' | 'chromium' | 'webkit';
 

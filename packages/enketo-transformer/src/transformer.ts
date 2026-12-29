@@ -509,6 +509,25 @@ const addInstanceIdNodeIfMissing = (doc: DOM.Document) => {
     }
 };
 
+/** The only attributes `markdownToHTML` adds on purpose. */
+const MARKDOWN_ATTRIBUTES = ['href', 'rel', 'start', 'style', 'target'];
+
+/**
+ * Removes attributes that a form can add by nesting Markdown. Also cuts values at
+ * the first `<output>`, as replacing it would put HTML inside the attribute.
+ */
+const sanitizeAttributes = (doc: DOM.Document, outputPrefix: string) => {
+    getNodesByXPathExpression(doc, '//*[@*]').forEach((el) => {
+        Array.from(el.attributes).forEach(({ name, value }) => {
+            if (!MARKDOWN_ATTRIBUTES.includes(name)) {
+                el.removeAttribute(name);
+            } else if (value.includes(outputPrefix)) {
+                el.setAttribute(name, value.split(outputPrefix)[0]);
+            }
+        });
+    });
+};
+
 /**
  * Converts a subset of Markdown in all textnode children of labels and hints into HTML
  */
@@ -517,13 +536,17 @@ const renderMarkdown = (
     mediaMap: Record<string, string>
 ) => {
     const replacements: Record<string, string> = {};
+    // Random, so text in a form can't match a placeholder
+    const id = crypto.getRandomValues(new Uint32Array(4)).join('');
+    const outputPrefix = `---output-${id}-`;
+    const labelPrefix = `$$$${id}-`;
 
     // First turn all outputs into text so *<span class="or-output></span>* can be detected
     getNodesByXPathExpression(
         htmlDoc,
         '/root/form//span[contains(@class, "or-output")]'
     ).forEach((el, index) => {
-        const key = `---output-${index}`;
+        const key = `${outputPrefix}${index}`;
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         const textNode = el.firstChild!.cloneNode(true);
         replacements[key] = el.outerHTML;
@@ -561,9 +584,11 @@ const renderMarkdown = (
 
             correctHTMLDocHierarchy(tempDoc);
             replaceMediaSources(tempDoc, mediaMap);
+            // Last, as a link cut at its host is not a valid URL
+            sanitizeAttributes(tempDoc, outputPrefix);
 
             rendered = docToString(tempDoc);
-            key = `$$$${index}`;
+            key = `${labelPrefix}${index}`;
             replacements[key] = rendered;
             el.textContent = key;
         }
