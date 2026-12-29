@@ -509,11 +509,6 @@ const addInstanceIdNodeIfMissing = (doc: DOM.Document) => {
     }
 };
 
-const getRandomId = () =>
-    Array.from(crypto.getRandomValues(new Uint32Array(4)), (value) =>
-        value.toString(16)
-    ).join('');
-
 /** The only attributes `markdownToHTML` adds on purpose. */
 const MARKDOWN_ATTRIBUTES = ['href', 'rel', 'start', 'style', 'target'];
 
@@ -542,7 +537,7 @@ const renderMarkdown = (
 ) => {
     const replacements: Record<string, string> = {};
     // Random, so text in a form can't match a placeholder
-    const id = getRandomId();
+    const id = crypto.getRandomValues(new Uint32Array(4)).join('');
     const outputPrefix = `---output-${id}-`;
     const labelPrefix = `$$$${id}-`;
 
