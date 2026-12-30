@@ -40,8 +40,8 @@ yarn install
 cp packages/enketo-express/config/default-config.json packages/enketo-express/config/config.json
 
 ## Optionally, start docker redis. No action required if redis is installed on host.
+## Server tests start their own Redis; see CONTRIBUTING.md.
 docker run --rm -dit --name enketo-redis --publish 6379:6379 --publish 6380:6379 redis
-export TEST_REDIS_MAIN_PORT=6379
 
 ## Watch everything (from workspace's root)
 yarn watch # see http://localhost:8005/preview?xform=http://localhost:3000/all-widgets.xml

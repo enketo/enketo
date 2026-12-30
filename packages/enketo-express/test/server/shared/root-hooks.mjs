@@ -44,17 +44,22 @@ const startRedisServer = async (port) =>
     new Promise((resolve, reject) => {
         let isSettled = false;
 
-        const server = spawn('redis-server', ['--port', String(port)]);
+        // No persistence, so Redis doesn't leave a dump.rdb behind.
+        const server = spawn('redis-server', [
+            '--port',
+            String(port),
+            '--save',
+            '',
+            '--appendonly',
+            'no',
+        ]);
+        let output = '';
 
-        server.stdout.once('data', () => {
-            if (!isSettled) {
-                resolve(server);
-                isSettled = true;
-            }
-        });
-
-        server.once('spawn', () => {
-            if (!isSettled) {
+        // Resolve only once Redis is listening. Resolving when the process
+        // spawns races the first connection, which then fails with ECONNREFUSED.
+        server.stdout.on('data', (data) => {
+            output += data;
+            if (!isSettled && output.includes('Ready to accept connections')) {
                 resolve(server);
                 isSettled = true;
             }
@@ -63,6 +68,17 @@ const startRedisServer = async (port) =>
         server.once('error', (error) => {
             if (!isSettled) {
                 reject(error);
+                isSettled = true;
+            }
+        });
+
+        server.once('exit', (code) => {
+            if (!isSettled) {
+                reject(
+                    new Error(
+                        `redis-server exited with code ${code} before it was ready:\n${output}`
+                    )
+                );
                 isSettled = true;
             }
         });
@@ -90,16 +106,36 @@ if (mainPort == null) {
         startRedisServer(mainPort),
         startRedisServer(cachePort),
     ]);
-
-    /**
-     * Note on the unusual creation of stubs outside of setup: this ensures
-     * that the test Redis servers started above are used *before* any test
-     * modules or their imports are loaded. Moving these into a `before` or
-     * `beforeEach` will cause the configured server(s) to be used instead.
-     */
-    sandbox.stub(config.redis.main, 'port').value(mainPort);
-    sandbox.stub(config.redis.cache, 'port').value(cachePort);
 }
+
+/**
+ * Tests always use a test Redis on 127.0.0.1 without a password: either the
+ * throwaway servers started above, or the ones at TEST_REDIS_MAIN_PORT and
+ * TEST_REDIS_CACHE_PORT (e.g. CI's service containers). Never the configured
+ * Redis: its values describe the Redis the Enketo server uses (e.g.
+ * KoboToolbox's, in a local KoboToolbox setup), and tests flush it after
+ * every test. A Redis that requires a password rejects the tests'
+ * connection, so a real one on a TEST_REDIS_* port fails the tests rather
+ * than losing its data. The throwaway servers also only accept loopback
+ * connections, because they run in protected mode. A running Enketo server
+ * is a separate process and keeps using the configured Redis.
+ *
+ * Note on the unusual creation of stubs outside of setup: this ensures that
+ * the test Redis servers are used *before* any test modules or their imports
+ * are loaded. Moving these into a `before` or `beforeEach` will cause the
+ * configured server(s) to be used instead.
+ */
+[
+    [config.redis.main, mainPort],
+    [config.redis.cache, cachePort],
+].forEach(([redisConfig, port]) => {
+    sandbox.stub(redisConfig, 'host').value('127.0.0.1');
+    sandbox.stub(redisConfig, 'port').value(port);
+    sandbox.stub(redisConfig, 'password').value(null);
+    if (redisConfig.url != null) {
+        sandbox.stub(redisConfig, 'url').value(undefined);
+    }
+});
 
 const { mainClient, cacheClient } = await import('../../../app/lib/db.js');
 
@@ -117,10 +153,22 @@ export default {
     },
 
     async afterAll() {
+        // Stop the throwaway servers and wait until they're gone.
         await Promise.all(
-            redisServerProcesses.map((process) => {
-                process.kill(0);
-            })
+            redisServerProcesses.map(
+                (server) =>
+                    new Promise((resolve) => {
+                        if (
+                            server.exitCode != null ||
+                            server.signalCode != null
+                        ) {
+                            resolve();
+                            return;
+                        }
+                        server.once('exit', resolve);
+                        server.kill();
+                    })
+            )
         );
 
         mainClient.end(true);

@@ -5,6 +5,7 @@
 - **Node LTS** (install via [volta](https://volta.sh/), [fnm](https://github.com/Schniz/fnm), etc.): Enketo targets current and active Node versions, development targets the current.
 - **[Yarn v1 (classic)](https://classic.yarnpkg.com/lang/en/)** (install via `corepack enable yarn`): Enketo uses Yarn Classic as dependency management instead of npm.
 - **[docker](https://docs.docker.com/engine/install/)**: Enketo Express is a docker container, and documentation provides examples for redis from docker for convenience.
+- **`redis-server`** (e.g. `brew install redis` or `apt install redis-server`): Enketo Express's server tests start their own Redis servers with it. See _"Server tests and Redis"_ below.
 
 ### Accounts
 
@@ -33,7 +34,6 @@ The top entry point is Enketo Express that depends on all other packages.
 ```sh
 ## 1. Start docker redis. No action required if redis is installed on host.
 docker run --rm -dit --name enketo-redis --publish 6379:6379 --publish 6380:6379 redis
-export TEST_REDIS_MAIN_PORT=6379
 
 ## 2. Watch everything (from root)
 yarn watch
@@ -116,6 +116,19 @@ yarn workspace enketo-core test
 ```
 
 If you've previously used `grunt` commands, please use `yarn workspace [package-name] grunt ...`. This will use the local `grunt` dependency, rather than whatever version you may have installed globally.
+
+#### Server tests and Redis
+
+Enketo Express's server tests flush Redis after every test, so they never use the Redis in your config. By default they start two throwaway `redis-server`s on free ports and stop them afterwards. `yarn watch` also runs these tests whenever you save a server file.
+
+If you can't install `redis-server`, run a separate Redis just for the tests and point them at its port. They connect to it on `127.0.0.1` without a password:
+
+```sh
+docker run --rm -d --name enketo-test-redis --publish 6390:6379 redis
+export TEST_REDIS_MAIN_PORT=6390 # TEST_REDIS_CACHE_PORT defaults to the same port
+```
+
+Don't use the port of a Redis whose data you need, such as the one your local Enketo or KoboToolbox uses. If that Redis requires a password, the tests fail instead of flushing it, but one without a password gets flushed.
 
 ## Enketo Releases
 
