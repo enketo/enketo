@@ -1600,6 +1600,18 @@ describe('merging an instance into the model', () => {
                 '<model><instance><q id="Test2" ><P><I><Partner><pi><pn/><Camp><cn/></Camp><bud/></pi></Partner></I></P><meta><instanceID/></meta></q></instance></model>',
                 '<model><instance><q id="Test2"><P><I><!--repeat://q/P/I/Partner--><Partner><pi><pn>a</pn><!--repeat://q/P/I/Partner/pi/Camp--><Camp><cn>a1</cn></Camp><Camp><cn>a2</cn></Camp><bud/></pi></Partner><Partner><pi><pn>b</pn><!--repeat://q/P/I/Partner/pi/Camp--><Camp><cn>b1</cn></Camp><Camp><cn>b2</cn></Camp><Camp><cn>b3</cn></Camp><bud/></pi></Partner></I></P><meta><instanceID>a</instanceID></meta></q></instance></model>',
             ],
+            // triple-nested repeats, record lacks a node (w) added in a newer form version
+            [
+                '<a><o><m><i><v>1</v></i></m><m><i><v>2</v></i></m></o><o><m><i><v>3</v></i></m></o></a>',
+                '<model xmlns:jr="http://openrosa.org/javarosa"><instance><a><o jr:template=""><m jr:template=""><i jr:template=""><v/><w/></i></m></o><o><m><i><v/><w/></i></m></o></a></instance></model>',
+                '<model xmlns:jr="http://openrosa.org/javarosa"><instance><a><!--repeat://a/o--><o><!--repeat://a/o/m--><m><!--repeat://a/o/m/i--><i><v>1</v><w/></i></m><m><!--repeat://a/o/m/i--><i><v>2</v><w/></i></m></o><o><!--repeat://a/o/m--><m><!--repeat://a/o/m/i--><i><v>3</v><w/></i></m></o></a></instance></model>',
+            ],
+            // triple-nested repeats, record lacks the innermost repeat in the 2nd outer's middles
+            [
+                '<a><o><ot>1</ot><m><mt>1.1</mt><i><it>1.1.1</it></i></m><m><mt>1.2</mt><i><it>1.2.1</it></i></m></o><o><ot>2</ot><m><mt>2.1</mt></m><m><mt>2.2</mt></m></o></a>',
+                '<model xmlns:jr="http://openrosa.org/javarosa"><instance><a><o jr:template=""><ot/><m jr:template=""><mt/><i jr:template=""><it/></i></m></o><o><ot/><m><mt/><i><it/></i></m></o></a></instance></model>',
+                '<model xmlns:jr="http://openrosa.org/javarosa"><instance><a><!--repeat://a/o--><o><ot>1</ot><!--repeat://a/o/m--><m><mt>1.1</mt><!--repeat://a/o/m/i--><i><it>1.1.1</it></i></m><m><mt>1.2</mt><!--repeat://a/o/m/i--><i><it>1.2.1</it></i></m></o><o><ot>2</ot><!--repeat://a/o/m--><m><mt>2.1</mt><!--repeat://a/o/m/i--><i><it/></i></m><m><mt>2.2</mt><!--repeat://a/o/m/i--><i><it/></i></m></o></a></instance></model>',
+            ],
             // repeated nodes in record get added in the right order
             [
                 '<a><r/><r/></a>',
