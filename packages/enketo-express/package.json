@@ -44,6 +44,7 @@
         "i18next-fs-backend": "^2.6.6",
         "i18next-http-backend": "^3.0.1",
         "i18next-http-middleware": "^3.9.7",
+        "ipaddr.js": "^2.5.0",
         "jquery": "3.6.3",
         "jstransformer-markdown-it": "^3.0.0",
         "jszip": "^3.10.1",

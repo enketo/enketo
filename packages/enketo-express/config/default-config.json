@@ -109,6 +109,7 @@
     "payload limit": "100kb",
     "text field character limit": 2000,
     "attachment file name character limit": 0,
+    "trusted private media hosts": [],
     "csrf cookie name": "__csrf",
     "frameguard deny": false,
     "no sniff": false,

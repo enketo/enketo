@@ -8,6 +8,8 @@ const { expect } = require('chai');
 const sinon = require('sinon');
 const communicator = require('../../app/lib/communicator');
 const mediaLib = require('../../app/lib/media');
+const publicAddress = require('../../app/lib/public-address');
+const config = require('../../app/models/config-model').server;
 const app = require('../../config/express');
 
 /**
@@ -212,6 +214,9 @@ describe('Media controller', () => {
         /** @type {Record<string, http.IncomingHttpHeaders>} */
         let receivedHeaders;
 
+        /** @type {sinon.SinonStub} */
+        let isPublicAddress;
+
         /**
          * @param {http.Server} target - the server to start on a free port
          * @return {Promise<number>} the port
@@ -238,12 +243,16 @@ describe('Media controller', () => {
                 '/same-host': '/file.csv',
                 '/other-host': `${otherHostOrigin}/file.csv`,
                 '/other-host-auth': `${otherHostOrigin}/auth.csv`,
+                '/other-host-back-home': `${otherHostOrigin}/back-home`,
+                '/back-home': `${openRosaOrigin}/file.csv`,
                 '/remote': `${remoteOrigin}/file.csv`,
                 '/insecure': `${openRosaOrigin}/file.csv`,
                 '/invalid': 'http://[invalid',
                 // No host for the client, which only adds the slashes to relative locations
                 '/no-slashes': otherHostOrigin.replace('//', ''),
                 '/loop': '/loop',
+                '/empty-hostname': `http://:${new URL(otherHostOrigin).port}/file.csv`,
+                '/unresolvable': 'http://enketo-test.invalid/file.csv',
             };
 
             if (redirects[req.url]) {
@@ -293,6 +302,11 @@ describe('Media controller', () => {
             timers = sinon.useFakeTimers({
                 toFake: ['setTimeout', 'clearTimeout'],
             });
+
+            // Test servers are on 127.0.0.1
+            isPublicAddress = sandbox
+                .stub(publicAddress, 'isPublicAddress')
+                .returns(true);
 
             mediaLib.getHostURLOptions.callsFake((req) => ({
                 auth: { ...credentials },
@@ -513,5 +527,261 @@ describe('Media controller', () => {
                 });
             }
         );
+
+        describe('to internal addresses', () => {
+            beforeEach(() => {
+                isPublicAddress.callThrough();
+            });
+
+            it('still follows a redirect on the OpenRosa server', async () => {
+                await getMedia(`${openRosaOrigin}/same-host`).expect(
+                    200,
+                    `${openRosaOrigin} csv`
+                );
+            });
+
+            it('does not follow a redirect to an internal IP address', async () => {
+                await getMedia(`${openRosaOrigin}/other-host`).expect(
+                    502,
+                    /Media redirect not allowed/
+                );
+
+                expect(receivedHeaders).to.not.have.property(
+                    `${otherHostOrigin}/file.csv`
+                );
+            });
+
+            it('follows a redirect to another port or protocol of the same host name', async () => {
+                await getMedia(`${openRosaOrigin}/remote`).expect(
+                    200,
+                    `${remoteOrigin} csv`
+                );
+            });
+
+            it('does not connect to a host name that resolves to an internal address', async () => {
+                // From 127.0.0.1 to localhost
+                await getMedia(`${otherHostOrigin}/remote`).expect(
+                    502,
+                    /Media redirect not allowed/
+                );
+
+                expect(receivedHeaders).to.not.have.property(
+                    `${remoteOrigin}/file.csv`
+                );
+            });
+
+            it('follows a redirect to the host of the linked form and data server', async () => {
+                sandbox
+                    .stub(config['linked form and data server'], 'server url')
+                    .value('localhost');
+
+                await getMedia(`${otherHostOrigin}/remote`).expect(
+                    200,
+                    `${remoteOrigin} csv`
+                );
+            });
+
+            it('does not follow a redirect to an internal address in the print view', async () => {
+                sandbox
+                    .stub(mediaLib, 'getHostURL')
+                    .resolves(`${otherHostOrigin}/remote`);
+
+                await request(app)
+                    .get(requestURL)
+                    .set(
+                        'referer',
+                        'https://enketo.example.org/x/abc?print=true'
+                    )
+                    .expect(502);
+
+                expect(receivedHeaders).to.not.have.property(
+                    `${remoteOrigin}/file.csv`
+                );
+            });
+
+            it('keeps checking the addresses of later redirects', async () => {
+                isPublicAddress.callsFake(
+                    (address) =>
+                        address === '127.0.0.1' &&
+                        receivedHeaders[`${otherHostOrigin}/back-home`] == null
+                );
+
+                await getMedia(`${openRosaOrigin}/other-host-back-home`).expect(
+                    502
+                );
+
+                expect(receivedHeaders).to.have.property(
+                    `${otherHostOrigin}/back-home`
+                );
+                expect(receivedHeaders).to.not.have.property(
+                    `${openRosaOrigin}/file.csv`
+                );
+            });
+
+            it('follows a redirect to an internal address listed in trusted private media hosts', async () => {
+                sandbox
+                    .stub(config, 'trusted private media hosts')
+                    .value(['127.0.0.1']);
+
+                await getMedia(`${openRosaOrigin}/other-host`).expect(
+                    200,
+                    `${otherHostOrigin} csv`
+                );
+            });
+
+            it('follows a redirect to a host name listed in trusted private media hosts', async () => {
+                sandbox
+                    .stub(config, 'trusted private media hosts')
+                    .value(['localhost']);
+
+                await getMedia(`${otherHostOrigin}/remote`).expect(
+                    200,
+                    `${remoteOrigin} csv`
+                );
+            });
+
+            it('accepts trusted private media hosts set to a single string', async () => {
+                sandbox
+                    .stub(config, 'trusted private media hosts')
+                    .value('127.0.0.1');
+
+                await getMedia(`${openRosaOrigin}/other-host`).expect(
+                    200,
+                    `${otherHostOrigin} csv`
+                );
+            });
+
+            describe('through a proxy', () => {
+                /** @type {http.Server} */
+                let proxy;
+
+                /** @type {string[]} */
+                let proxiedURLs;
+
+                beforeEach(async () => {
+                    proxiedURLs = [];
+
+                    // A forward proxy for http URLs
+                    proxy = http.createServer((req, res) => {
+                        proxiedURLs.push(req.url);
+
+                        const forward = http.request(
+                            req.url,
+                            { method: req.method, headers: req.headers },
+                            (response) => {
+                                res.writeHead(
+                                    response.statusCode,
+                                    response.headers
+                                );
+                                response.pipe(res);
+                            }
+                        );
+
+                        forward.on('error', () => {
+                            res.writeHead(502).end();
+                        });
+                        req.pipe(forward);
+                    });
+
+                    const proxyPort = await listen(proxy);
+
+                    communicator.getUpdatedRequestOptions.restore();
+                    const { getUpdatedRequestOptions } = communicator;
+
+                    sandbox
+                        .stub(communicator, 'getUpdatedRequestOptions')
+                        .callsFake((options) => ({
+                            ...getUpdatedRequestOptions(options),
+                            proxy: `http://127.0.0.1:${proxyPort}`,
+                        }));
+                });
+
+                afterEach(async () => {
+                    await new Promise((resolve) => {
+                        proxy.close(resolve);
+                    });
+                });
+
+                it('checks the address of the target, not of the proxy', async () => {
+                    // From 127.0.0.1 to localhost
+                    await getMedia(`${otherHostOrigin}/back-home`).expect(502);
+
+                    expect(proxiedURLs).to.deep.equal([
+                        `${otherHostOrigin}/back-home`,
+                    ]);
+                });
+
+                it('follows a redirect to a public address through the proxy', async () => {
+                    isPublicAddress.callsFake(() => true);
+
+                    await getMedia(`${otherHostOrigin}/back-home`).expect(
+                        200,
+                        `${openRosaOrigin} csv`
+                    );
+
+                    expect(proxiedURLs).to.deep.equal([
+                        `${otherHostOrigin}/back-home`,
+                        `${openRosaOrigin}/file.csv`,
+                    ]);
+                });
+
+                it('does not follow a redirect without a host name', async () => {
+                    await getMedia(`${otherHostOrigin}/empty-hostname`).expect(
+                        502
+                    );
+
+                    expect(proxiedURLs).to.deep.equal([
+                        `${otherHostOrigin}/empty-hostname`,
+                    ]);
+                });
+
+                it('follows a redirect to a trusted host name through the proxy', async () => {
+                    sandbox
+                        .stub(config, 'trusted private media hosts')
+                        .value(['localhost']);
+
+                    await getMedia(`${otherHostOrigin}/back-home`).expect(
+                        200,
+                        `${openRosaOrigin} csv`
+                    );
+                });
+
+                it('leaves a host name it cannot resolve to the proxy', async () => {
+                    await getMedia(`${otherHostOrigin}/unresolvable`);
+
+                    expect(proxiedURLs).to.deep.equal([
+                        `${otherHostOrigin}/unresolvable`,
+                        'http://enketo-test.invalid/file.csv',
+                    ]);
+                });
+            });
+
+            it('does not reuse an open connection to an internal host after leaving the OpenRosa server', async () => {
+                // Uses Node's global keep-alive agent
+                communicator.getUpdatedRequestOptions.restore();
+
+                // Leaves an idle connection to the OpenRosa server
+                await new Promise((resolve, reject) => {
+                    http.get(`${openRosaOrigin}/warm-up`, (response) => {
+                        response.resume();
+                        response.on('end', resolve);
+                    }).on('error', reject);
+                });
+
+                isPublicAddress.callsFake(
+                    (address) =>
+                        address === '127.0.0.1' &&
+                        receivedHeaders[`${otherHostOrigin}/back-home`] == null
+                );
+
+                await getMedia(`${openRosaOrigin}/other-host-back-home`).expect(
+                    502
+                );
+
+                expect(receivedHeaders).to.not.have.property(
+                    `${openRosaOrigin}/file.csv`
+                );
+            });
+        });
     });
 });
