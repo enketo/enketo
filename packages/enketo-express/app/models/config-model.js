@@ -321,6 +321,26 @@ if (config['id length'] < 4) {
     config['id length'] = 31;
 }
 
+const usesGoogleMaps =
+    Array.isArray(config.maps) &&
+    config.maps.some(
+        (map) =>
+            typeof map?.tiles === 'string' &&
+            /^GOOGLE_(SATELLITE|ROADMAP|HYBRID|TERRAIN)/.test(map.tiles)
+    );
+
+// Google Maps layers load in the browser, so their key is public. The fallback to `api key`
+// keeps the layers working on servers without a separate key.
+const googleMapsApiKey = usesGoogleMaps
+    ? config.google['maps api key'] || config.google['api key']
+    : '';
+
+if (googleMapsApiKey && googleMapsApiKey === config.google['api key']) {
+    console.warn(
+        'The "google" > "api key" setting is visible in browsers, because it is used for Google Maps layers. Set "maps api key" to a separate key to keep it private.'
+    );
+}
+
 module.exports = {
     /**
      * @type { object }
@@ -330,7 +350,8 @@ module.exports = {
      * @type { object }
      */
     client: {
-        googleApiKey: config.google['api key'],
+        googleApiKey: googleMapsApiKey,
+        geocoding: Boolean(config.google['api key']),
         maps: config.maps,
         modernBrowsersURL: 'modern-browsers',
         supportEmail: config.support.email,

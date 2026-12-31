@@ -1,5 +1,6 @@
 import Papa from 'papaparse';
 import { dataUriToBlobSync } from 'enketo-core/src/js/utils';
+import { getEnketoId } from './enketo-id';
 
 const dataUriCache = {};
 
@@ -331,18 +332,6 @@ const throwInvalidCSVHeaderToXMLLocalName = (name) => {
         `CSV column heading "${name}" cannot be turned into a valid XML element`
     );
 };
-
-/**
- *
- * @param { string } path - location.pathname in a browser
- */
-function getEnketoId(path) {
-    path = path.endsWith('/') ? path.substring(0, path.length - 1) : path;
-    const id = path.substring(path.lastIndexOf('/') + 1);
-
-    // previews /preview, and /preview/i can be loaded (unofficially) without an ID.
-    return id === 'preview' || id === 'i' ? null : id;
-}
 
 export default {
     blobToDataUri,

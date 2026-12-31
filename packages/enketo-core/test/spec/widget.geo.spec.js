@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import 'leaflet.gridlayer.googlemutant';
+import config from 'enketo/config';
 import Geopicker from '../../src/widget/geo/geopicker';
 import {
     createTestCoordinates,
@@ -27,6 +28,143 @@ describe('Google Maps tile layer plugin', () => {
         expect(() =>
             L.gridLayer.googleMutant({ type: 'roadmap' })
         ).not.to.throw();
+    });
+});
+
+describe('address search', () => {
+    /** @type {sinon.SinonSandbox} */
+    let sandbox;
+
+    /** @type {sinon.SinonStub} */
+    let fetchStub;
+
+    const respond = (body, status = 200) => {
+        fetchStub.callsFake(
+            async () => new Response(JSON.stringify(body), { status })
+        );
+    };
+
+    const createWidget = () => {
+        const fragment = document.createRange().createContextualFragment(FORM);
+
+        return new Geopicker(fragment.querySelector('input'));
+    };
+
+    const search = async (address) => {
+        const widget = createWidget();
+        const updateMap = sandbox.stub(widget, '_updateMap');
+        const input = widget.$widget[0].querySelector('[name="search"]');
+
+        input.value = address;
+        input.dispatchEvent(new Event('change'));
+        await new Promise((resolve) => {
+            setTimeout(resolve, 50);
+        });
+
+        return {
+            updateMap,
+            hasError: input
+                .closest('.input-group')
+                .classList.contains('has-error'),
+        };
+    };
+
+    beforeEach(() => {
+        sandbox = sinon.createSandbox();
+        fetchStub = sandbox.stub(window, 'fetch');
+        config.geocodeURL = '/geocode/abcd';
+    });
+
+    afterEach(() => {
+        sandbox.restore();
+        config.geocodeURL = undefined;
+    });
+
+    it('sends the address to the configured URL and moves the map', async () => {
+        respond({ location: { lat: 1.5, lng: -2.5 } });
+
+        const { updateMap, hasError } = await search(' Main St 1 & 2 ');
+        const [url, options] = fetchStub.firstCall.args;
+
+        expect(url).to.equal('/geocode/abcd');
+        expect(options.method).to.equal('POST');
+        expect(JSON.parse(options.body)).to.deep.equal({
+            address: 'Main St 1 & 2',
+        });
+        expect(updateMap).to.have.been.calledWith([1.5, -2.5]);
+        expect(hasError).to.equal(false);
+    });
+
+    it('shows an error if the address is not found', async () => {
+        respond({ location: null });
+
+        const { updateMap, hasError } = await search('Nowhere');
+
+        expect(updateMap).not.to.have.been.called;
+        expect(hasError).to.equal(true);
+    });
+
+    it('shows an error if the search fails', async () => {
+        respond({ code: 502 }, 502);
+
+        const { updateMap, hasError } = await search('Main St 1');
+
+        expect(updateMap).not.to.have.been.called;
+        expect(hasError).to.equal(true);
+    });
+
+    it('removes the error when the search box is emptied', async () => {
+        respond({ location: null });
+
+        const widget = createWidget();
+        const input = widget.$widget[0].querySelector('[name="search"]');
+        const group = input.closest('.input-group');
+        const change = async (address) => {
+            input.value = address;
+            input.dispatchEvent(new Event('change'));
+            await new Promise((resolve) => {
+                setTimeout(resolve, 50);
+            });
+        };
+
+        await change('Nowhere');
+        expect(group.classList.contains('has-error')).to.equal(true);
+
+        await change('');
+        expect(group.classList.contains('has-error')).to.equal(false);
+
+        // Placing a point empties the search box too
+        await change('Nowhere');
+        const lat = widget.$widget[0].querySelector('[name="lat"]');
+        const long = widget.$widget[0].querySelector('[name="long"]');
+        lat.value = '1.5';
+        long.value = '2.5';
+        widget.$lat.trigger('change');
+        expect(input.value).to.equal('');
+        expect(group.classList.contains('has-error')).to.equal(false);
+    });
+
+    it('uses Google directly without a configured URL', async () => {
+        config.geocodeURL = undefined;
+        respond({
+            results: [{ geometry: { location: { lat: 1.5, lng: -2.5 } } }],
+        });
+
+        const { updateMap } = await search('Main St 1 & 2');
+
+        expect(fetchStub.firstCall.args[0]).to.equal(
+            'https://maps.googleapis.com/maps/api/geocode/json?address=Main+St+1+%26+2'
+        );
+        expect(updateMap).to.have.been.calledWith([1.5, -2.5]);
+    });
+
+    it('has no search box if the URL is an empty string', () => {
+        config.geocodeURL = '';
+
+        const { $widget } = createWidget();
+
+        expect($widget.find('[name="search"]').length).to.equal(0);
+        expect($widget.find('.map-canvas').length).to.equal(1);
     });
 });
 
