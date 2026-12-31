@@ -184,7 +184,10 @@ module.exports = function (wrapped, extensions) {
                 if (t === OR ? prev : !prev) pushToken(D);
             }
 
+            // A short-circuit marker is pushed before the right operand.
+            // It must not make a name like "order" look like another operator.
             newCurrent();
+            cur.afterOperator = true;
         };
         const callFn = function (name, supplied) {
             // Every second arg should be a comma, but we allow for a trailing comma.
@@ -366,6 +369,12 @@ module.exports = function (wrapped, extensions) {
             const peeked = peek().tokens;
             return peeked[peeked.length - 1];
         };
+        // XPath operator names can also start a node name, e.g. "order".
+        // Only recognize an infix operator after a left operand.
+        const hasLeftOperand = () => {
+            const prev = prevToken();
+            return prev && prev !== ',' && !cur.afterOperator;
+        };
         const isNum = function (c) {
             return c >= '0' && c <= '9';
         };
@@ -527,13 +536,7 @@ module.exports = function (wrapped, extensions) {
                     case '*':
                         {
                             // check if part of an XPath expression
-                            const prev = prevToken();
-                            if (
-                                !prev ||
-                                prev === ',' ||
-                                prev.t === 'op' ||
-                                cur.v
-                            ) {
+                            if (!hasLeftOperand() || cur.v) {
                                 cur.v += c;
                                 break;
                             }
@@ -609,13 +612,22 @@ module.exports = function (wrapped, extensions) {
                     case ' ':
                         // whitespace, as defined at https://www.w3.org/TR/REC-xml/#NT-S
                         if (cur.v === '') break; // trim leading whitespace
-                        if (!FUNCTION_NAME.test(cur.v)) handleXpathExpr();
+                        // An axis or path separator still needs its node test.
+                        if (/(::|\/|@)$/.test(cur.v)) break;
+                        // A relative path can start like a function name.
+                        // End it before a word operator, as in "order and ...".
+                        if (
+                            !FUNCTION_NAME.test(cur.v) ||
+                            /^(and|or|div|mod)/.test(input.slice(i + 1))
+                        ) {
+                            handleXpathExpr();
+                        }
                         break;
                     case 'v':
                         // Mad as it seems, according to https://www.w3.org/TR/1999/REC-xpath-19991116/#exprlex,
                         // there is no requirement for ExprWhitespace before or after any
                         // ExprToken, including OperatorName.
-                        if (cur.v === 'di') {
+                        if (cur.v === 'di' && hasLeftOperand()) {
                             // OperatorName: 'div'
                             pushOp(DIV);
                         } else cur.v += c;
@@ -624,7 +636,7 @@ module.exports = function (wrapped, extensions) {
                         // Mad as it seems, according to https://www.w3.org/TR/1999/REC-xpath-19991116/#exprlex,
                         // there is no requirement for ExprWhitespace before or after any
                         // ExprToken, including OperatorName.
-                        if (cur.v === 'o') {
+                        if (cur.v === 'o' && hasLeftOperand()) {
                             // OperatorName: 'or'
                             pushOp(OR);
                         } else cur.v += c;
@@ -633,10 +645,10 @@ module.exports = function (wrapped, extensions) {
                         // Mad as it seems, according to https://www.w3.org/TR/1999/REC-xpath-19991116/#exprlex,
                         // there is no requirement for ExprWhitespace before or after any
                         // ExprToken, including OperatorName.
-                        if (cur.v === 'an') {
+                        if (cur.v === 'an' && hasLeftOperand()) {
                             // OperatorName: 'and'
                             pushOp(AND);
-                        } else if (cur.v === 'mo') {
+                        } else if (cur.v === 'mo' && hasLeftOperand()) {
                             // OperatorName: 'mod'
                             pushOp(MOD);
                         } else cur.v += c;
