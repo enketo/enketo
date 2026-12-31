@@ -894,6 +894,31 @@ describe('transformer', () => {
             expect(result.form).to.match(MATCH);
         });
 
+        it.each([
+            [
+                'a line feed',
+                "root/item[selected('a b', 'a')&#10; or name != '']",
+            ],
+            ['a carriage return', "root/item[selected('a b',&#xD;'a')]"],
+            [
+                'a nested filter',
+                'root/item[name = /rank/ranks[position() = 1]/a]',
+            ],
+            ['brackets in strings', 'root/item[name != "]" and name != \'[\']'],
+            [
+                'a nested filter and brackets in strings',
+                "root[name != '[\"' and /rank/ranks[a = 1]]/item[name != '\"]']",
+            ],
+            ['multiple filters', "root/item[name != 'a']&#10;[name != 'b']"],
+        ])('works for itemset nodesets with %s', async (_, path) => {
+            const nodeset = `instance('holiday')/${path}`;
+            const result = await transform({
+                xform: xform.replace(REPLACE, nodeset.replace(/"/g, '&quot;')),
+            });
+
+            expect(result.form).to.match(MATCH);
+        });
+
         it.skip('works for itemset nodesets using a simple randomize() with complex multi-parameter predicate function', async () => {
             const result = await transform({
                 xform: xform.replace(
