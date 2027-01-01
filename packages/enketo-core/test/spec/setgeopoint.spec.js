@@ -52,6 +52,44 @@ describe('setgeopoint action', () => {
         });
     });
 
+    describe('first load with provided values', () => {
+        const mock = mockGetCurrentPosition(
+            createTestCoordinates({
+                latitude: 48.66,
+                longitude: -120.5,
+                accuracy: 2500.12,
+                altitude: 123,
+            }),
+            { expectLookup: true }
+        );
+
+        // https://github.com/enketo/enketo/issues/1313
+        it('only sets the location of questions without a provided value', (done) => {
+            const form1 = loadForm(
+                'setgeopoint.xml',
+                '<data><hidden_first_load/><visible_first_load>1 2 3 4</visible_first_load><changes>10</changes><location_changed/><meta><instanceID/></meta></data>'
+            );
+            form1.model.data.prefilledPaths = [
+                '/data/visible_first_load',
+                '/data/changes',
+            ];
+            form1.init();
+
+            mock.lookup
+                .then(({ geopoint }) => {
+                    expect(
+                        form1.model.xml.querySelector('hidden_first_load')
+                            .textContent
+                    ).to.equal(geopoint);
+                    expect(
+                        form1.model.xml.querySelector('visible_first_load')
+                            .textContent
+                    ).to.equal('1 2 3 4');
+                })
+                .then(done, done);
+        });
+    });
+
     describe('null `accuracy`', () => {
         const mock = mockGetCurrentPosition(
             createTestCoordinates({

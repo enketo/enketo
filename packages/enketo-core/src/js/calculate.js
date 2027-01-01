@@ -231,6 +231,11 @@ export default {
         }
 
         const nodes = this._getNodesForAction(action, event);
+        // Default values should not replace values that were provided for a new record.
+        const prefilledNodes =
+            event.type === new events.InstanceFirstLoad().type
+                ? this.form.model.getPrefilledNodes()
+                : [];
 
         nodes.forEach((actionControl) => {
             const name = this.form.input.getName(actionControl);
@@ -266,6 +271,9 @@ export default {
                  * For now this is only relevant for events that are *not* odk-new-repeat and *not* xforms-value-changed.
                  */
                 dataNodes.forEach((el, index) => {
+                    if (prefilledNodes.includes(el)) {
+                        return;
+                    }
                     const obj = Object.create(props);
                     const control = actionControl;
                     obj.index = index;
@@ -282,8 +290,10 @@ export default {
                 }
                 this._updateCalc(control, props);
             } else if (dataNodes[props.index]) {
-                const control = actionControl;
-                this._updateCalc(control, props);
+                if (!prefilledNodes.includes(dataNodes[props.index])) {
+                    const control = actionControl;
+                    this._updateCalc(control, props);
+                }
             } else {
                 console.error(
                     'performAction called for node that does not exist in model.'

@@ -1,4 +1,7 @@
-import { getValidatedDefaults } from '../../../public/js/src/enketo-webform';
+import {
+    getValidatedDefaults,
+    prepareInstance,
+} from '../../../public/js/src/enketo-webform';
 
 const MODEL = `<model>
   <instance>
@@ -103,5 +106,67 @@ describe('URL defaults (getValidatedDefaults)', () => {
         });
 
         expect(result).to.deep.equal({ '/myform/name': 'Alice' });
+    });
+});
+
+describe('URL defaults (prepareInstance)', () => {
+    const REPEAT_MODEL = `<model>
+  <instance>
+    <myform id="myform">
+      <name/>
+      <person><age/></person>
+      <person><age/></person>
+      <meta><instanceID/></meta>
+    </myform>
+  </instance>
+</model>`;
+
+    it('returns no instance without defaults', () => {
+        expect(prepareInstance(MODEL, {})).to.deep.equal({
+            instanceStr: null,
+            prefilledPaths: [],
+        });
+    });
+
+    it('returns the instance and the path of a default', () => {
+        const result = prepareInstance(MODEL, { '/myform/name': 'Alice' });
+
+        expect(result.instanceStr).to.contain('<name>Alice</name>');
+        expect(result.prefilledPaths).to.deep.equal(['/myform/name']);
+    });
+
+    it('returns a path that does not depend on the value', () => {
+        const result = prepareInstance(MODEL, {
+            "/myform/name[.='']": 'Alice',
+        });
+
+        expect(result.instanceStr).to.contain('<name>Alice</name>');
+        expect(result.prefilledPaths).to.deep.equal(['/myform/name']);
+    });
+
+    it('returns the position of a repeat', () => {
+        const result = prepareInstance(REPEAT_MODEL, {
+            '/myform/person[2]/age': '30',
+        });
+
+        expect(result.instanceStr).to.contain('<age>30</age>');
+        expect(result.prefilledPaths).to.deep.equal(['/myform/person[2]/age']);
+    });
+
+    it('returns no instance if the path matches several nodes', () => {
+        expect(
+            prepareInstance(REPEAT_MODEL, { '/myform/person/age': '30' })
+        ).to.deep.equal({ instanceStr: null, prefilledPaths: [] });
+    });
+
+    it('ignores a path that matches several nodes if there are other defaults', () => {
+        const result = prepareInstance(REPEAT_MODEL, {
+            '/myform/name': 'Alice',
+            '/myform/person/age': '30',
+        });
+
+        expect(result.instanceStr).to.contain('<name>Alice</name>');
+        expect(result.instanceStr).not.to.contain('30');
+        expect(result.prefilledPaths).to.deep.equal(['/myform/name']);
     });
 });
