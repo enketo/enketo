@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<h:html xmlns="http://www.w3.org/2002/xforms" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:jr="http://openrosa.org/javarosa" xmlns:orx="http://openrosa.org/xforms">
+    <h:head>
+        <h:title>jr-choice-name-quotes</h:title>
+        <model>
+            <instance>
+                <data id="jr-choice-name-quotes">
+                    <radio/>
+                    <radio_label/>
+                    <autocomplete/>
+                    <autocomplete_label/>
+                    <meta>
+                        <instanceID/>
+                    </meta>
+                </data>
+            </instance>
+            <bind nodeset="/data/radio" type="select1"/>
+            <bind nodeset="/data/radio_label" type="string" calculate="jr:choice-name( /data/radio , ' /data/radio ')"/>
+            <bind nodeset="/data/autocomplete" type="select1"/>
+            <bind nodeset="/data/autocomplete_label" type="string" calculate="jr:choice-name( /data/autocomplete , ' /data/autocomplete ')"/>
+            <bind nodeset="/data/meta/instanceID" type="string" readonly="true()" calculate="concat('uuid:', uuid())"/>
+        </model>
+    </h:head>
+    <h:body>
+        <select1 ref="/data/radio">
+            <label>Pipe</label>
+            <item>
+                <label>12" pipe</label>
+                <value>double</value>
+            </item>
+            <item>
+                <label>12' pipe</label>
+                <value>single</value>
+            </item>
+            <item>
+                <label>5' 11" pipe</label>
+                <value>both</value>
+            </item>
+            <item>
+                <label>Pipe for 5 $$</label>
+                <value>dollar</value>
+            </item>
+        </select1>
+        <select1 appearance="autocomplete" ref="/data/autocomplete">
+            <label>Pipe</label>
+            <item>
+                <label>12" pipe</label>
+                <value>12"</value>
+            </item>
+        </select1>
+    </h:body>
+</h:html>

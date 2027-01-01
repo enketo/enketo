@@ -347,6 +347,24 @@ function encodeHtmlEntities(text) {
         .replace(/"/g, '&quot;');
 }
 
+/**
+ * Converts text to an XPath string. XPath has no way to escape quotes,
+ * so text with both kinds of quotes has to be split up.
+ *
+ * @param {string} text - text to use in an XPath expression
+ * @return {string} XPath expression which returns the text
+ */
+function toXPathString(text) {
+    if (!text.includes('"')) {
+        return `"${text}"`;
+    }
+    if (!text.includes("'")) {
+        return `'${text}'`;
+    }
+
+    return `concat("${text.split('"').join(`", '"', "`)}")`;
+}
+
 export {
     parseFunctionFromExpression,
     stripQuotes,
@@ -362,4 +380,5 @@ export {
     joinPath,
     getScript,
     encodeHtmlEntities,
+    toXPathString,
 };

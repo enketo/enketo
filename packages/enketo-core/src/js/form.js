@@ -8,6 +8,7 @@ import {
     getFilename,
     joinPath,
     stripInvalidXmlCharacters,
+    toXPathString,
 } from './utils';
 import {
     getXPath,
@@ -689,14 +690,17 @@ Form.prototype.replaceChoiceNameFn = function (
                     );
                     if (firstSiblingListEl) {
                         const optionEl = firstSiblingListEl.querySelector(
-                            `[data-value="${value}"]`
+                            `[data-value="${CSS.escape(value)}"]`
                         );
                         label = optionEl ? optionEl.getAttribute('value') : '';
                     }
                 }
             }
 
-            expr = expr.replace(choiceName[0], `"${label}"`);
+            // use a function, because "$" has a special meaning in replacement strings
+            expr = expr.replace(choiceName[0], () =>
+                toXPathString(label || '')
+            );
         } else {
             throw new FormLogicError(
                 `jr:choice-name function has incorrect number of parameters: ${choiceName[0]}`

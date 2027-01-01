@@ -1747,6 +1747,50 @@ describe('jr:choice-name', () => {
         ).to.equal('Central');
     });
 
+    Object.entries({
+        double: '12" pipe',
+        single: "12' pipe",
+        both: '5\' 11" pipe',
+        dollar: 'Pipe for 5 $$',
+    }).forEach(([value, label]) => {
+        it(`should work with the choice label: ${label}`, () => {
+            const form = loadForm('jr-choice-name-quotes.xml');
+            const loadErrors = form.init();
+            form.view.$.find(`[name="/data/radio"][value="${value}"]`)
+                .prop('checked', true)
+                .trigger('change');
+
+            expect(loadErrors).to.deep.equal([]);
+            expect(
+                form.model.xml.querySelector('radio_label').textContent
+            ).to.equal(label);
+        });
+    });
+
+    it('should return an empty string if the value is not one of the choices', () => {
+        const form = loadForm(
+            'jr-choice-name-quotes.xml',
+            '<data><radio>unknown</radio><radio_label/><autocomplete/><autocomplete_label/><meta><instanceID/></meta></data>'
+        );
+        form.init();
+
+        expect(
+            form.model.xml.querySelector('radio_label').textContent
+        ).to.equal('');
+    });
+
+    it('should work with quotes in the value of an autocomplete question', () => {
+        const form = loadForm('jr-choice-name-quotes.xml');
+        form.init();
+        form.view.$.find('[name="/data/autocomplete"]')
+            .val('12"')
+            .trigger('change');
+
+        expect(
+            form.model.xml.querySelector('autocomplete_label').textContent
+        ).to.equal('12" pipe');
+    });
+
     it('should work with **empty** lists in pulldown selects', () => {
         const form = loadForm('jr-choice-name-external.xml');
         const loadErrors = form.init();
