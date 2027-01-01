@@ -23,11 +23,29 @@ import { getLastSavedRecord, populateLastSavedInstances } from './last-saved';
 import { replaceMediaSources, replaceModelMediaSources } from './media';
 
 /**
+ * @typedef {import('../../../../app/models/record-model').EnketoRecord} EnketoRecord
+ */
+
+/**
  * @typedef {import('../../../../app/models/survey-model').SurveyObject} Survey
+ */
+
+/**
+ * @typedef Submission
+ * @property {string} data - the form data, before encryption
+ * @property {EnketoRecord} record
+ * @property {boolean} [isPartlyAccepted] - whether the server accepted a part of the record
  */
 
 /** @type {Form} */
 let form;
+
+/**
+ * The last submission, if it failed. Not used in offline-capable views.
+ *
+ * @type {Submission | null}
+ */
+let failedSubmission = null;
 
 let formData;
 let formprogress;
@@ -375,6 +393,89 @@ function _loadRecord(survey, instanceId, confirmed) {
 }
 
 /**
+ * Gives the record in the form a new instanceID. If it is an edit, it becomes an edit of the
+ * version that has the current instanceID.
+ */
+function _renewInstanceId() {
+    const { model, instanceID, deprecatedID } = form;
+
+    model
+        .getMetaNode('instanceID')
+        .setVal(model.evaluate('concat("uuid:", uuid())', 'string'));
+
+    if (deprecatedID) {
+        model.getMetaNode('deprecatedID').setVal(instanceID);
+    }
+}
+
+/**
+ * Finalizes the data in the form, and creates a record of it.
+ *
+ * @return {Promise<Submission>}
+ */
+function _createSubmission() {
+    form.view.html.dispatchEvent(events.BeforeSave());
+
+    return form
+        .beforeSubmit()
+        .then(() => fileManager.getCurrentFiles())
+        .then((files) => {
+            const data = form.getDataStr({ irrelevant: false });
+            const record = {
+                enketoId: settings.enketoId,
+                xml: data,
+                files,
+                instanceId: form.instanceID,
+                deprecatedId: form.deprecatedID,
+            };
+
+            if (form.encryptionKey) {
+                const formProps = {
+                    encryptionKey: form.encryptionKey,
+                    id: form.id,
+                    version: form.version,
+                };
+
+                return encryptor
+                    .encryptRecord(formProps, record)
+                    .then((encryptedRecord) => ({
+                        data,
+                        record: encryptedRecord,
+                    }));
+            }
+            return { data, record };
+        });
+}
+
+/**
+ * Obtains what to submit. OpenRosa servers only accept a record they already have if its XML is
+ * identical, and then add the missing files. The server may have (a part of) a record of which
+ * the submission failed, so:
+ *
+ * - If the form data did not change since, the same record is submitted again. A new one would
+ *   be different, because of the end time or the encryption.
+ * - If the form data did change, and the server has the record, it can only be accepted as a
+ *   new record.
+ *
+ * @return {Promise<Submission>}
+ */
+function _getSubmission() {
+    if (failedSubmission) {
+        if (failedSubmission.data === form.getDataStr({ irrelevant: false })) {
+            return Promise.resolve(failedSubmission);
+        }
+
+        if (failedSubmission.isPartlyAccepted) {
+            _renewInstanceId();
+        }
+
+        failedSubmission = null;
+    }
+
+    return _createSubmission();
+}
+
+/**
  * Used to submit a form.
  * This function does not save the record in the browser storage
  * and is not used in offline-capable views.
@@ -390,11 +491,8 @@ function _submitRecord(survey) {
     let authLink;
     let level;
     let msg = '';
-    const include = { irrelevant: false };
 
     const submitMessageXPath = getSubmitMessageXPath();
-
-    form.view.html.dispatchEvent(events.BeforeSave());
 
     beforeMsg = redirect ? t('alert.submission.redirectmsg') : '';
     authLink = `<a href="${settings.loginUrl}" target="_blank">${t(
@@ -407,30 +505,25 @@ function _submitRecord(survey) {
         'bare'
     );
 
-    return form
-        .beforeSubmit()
-        .then(() => fileManager.getCurrentFiles())
-        .then((files) => {
-            const record = {
-                enketoId: settings.enketoId,
-                xml: form.getDataStr(include),
-                files,
-                instanceId: form.instanceID,
-                deprecatedId: form.deprecatedID,
-            };
+    return _getSubmission()
+        .then((submission) =>
+            connection.uploadRecord(survey, submission.record).then(
+                (result) => {
+                    failedSubmission = null;
 
-            if (form.encryptionKey) {
-                const formProps = {
-                    encryptionKey: form.encryptionKey,
-                    id: form.id,
-                    version: form.version,
-                };
-
-                return encryptor.encryptRecord(formProps, record);
-            }
-            return record;
-        })
-        .then((record) => connection.uploadRecord(survey, record))
+                    return result;
+                },
+                (error) => {
+                    failedSubmission = {
+                        ...submission,
+                        isPartlyAccepted:
+                            submission.isPartlyAccepted ||
+                            error?.isPartlyAccepted,
+                    };
+                    throw error;
+                }
+            )
+        )
         .then((result) => {
             result = result || {};
             level = 'success';
