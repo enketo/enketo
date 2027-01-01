@@ -2,6 +2,7 @@ import config from 'enketo/config';
 import loadForm from '../helpers/load-form';
 import dialog from '../../src/js/fake-dialog';
 import events from '../../src/js/event';
+import calculationModule from '../../src/js/calculate';
 
 describe('calculate functionality', () => {
     /** @type {import('sinon').SinonSandbox} */
@@ -681,6 +682,73 @@ describe('calculate functionality', () => {
 
             expect(calculationUpdateSpy).not.to.have.been.calledWith(q2);
             expect(q2.value).to.equal('8');
+        });
+    });
+
+    describe('with an expression that refers to a node with the same name in a secondary instance', () => {
+        const getValue = (form, nodeName) =>
+            form.model.xml.querySelector(`data > ${nodeName}`).textContent;
+
+        it('does not recalculate when its own result is set', () => {
+            const form = loadForm('calc-same-name-in-secondary-instance.xml');
+            const updateValueSpy = sandbox.spy(
+                calculationModule,
+                '_updateValue'
+            );
+
+            form.init();
+
+            const entityId = getValue(form, 'entity_id');
+            const updates = updateValueSpy.args.filter(
+                ([, props]) => props.name === '/data/entity_id'
+            );
+
+            expect(entityId).to.match(/^john-[0-9a-f-]{36}$/);
+            expect(getValue(form, 'label')).to.equal(`id: ${entityId}`);
+            // All calculations run at the start and at the end of form.init().
+            expect(updates.length).to.equal(2);
+        });
+
+        it('still recalculates when a node it depends on changes', () => {
+            const form = loadForm('calc-same-name-in-secondary-instance.xml');
+
+            form.init();
+
+            const person = form.view.html.querySelector(
+                'input[name="/data/person"]'
+            );
+
+            person.value = 'john';
+            person.dispatchEvent(events.Change());
+
+            expect(getValue(form, 'entity_id')).to.equal('john-id');
+            expect(getValue(form, 'label')).to.equal('id: john-id');
+
+            person.value = 'jane';
+            person.dispatchEvent(events.Change());
+
+            expect(getValue(form, 'entity_id')).to.match(
+                /^john-[0-9a-f-]{36}$/
+            );
+            expect(getValue(form, 'label')).to.equal(
+                `id: ${getValue(form, 'entity_id')}`
+            );
+        });
+
+        it('recalculates when setting its result changes a node it depends on', () => {
+            const form = loadForm('calc-same-name-dependent.xml');
+
+            form.init();
+
+            const trigger = form.view.html.querySelector(
+                'input[name="/data/trigger"]'
+            );
+
+            trigger.value = '2';
+            trigger.dispatchEvent(events.Change());
+
+            expect(getValue(form, 'b')).to.equal('2suffix');
+            expect(getValue(form, 'a')).to.equal('2-2suffix');
         });
     });
 

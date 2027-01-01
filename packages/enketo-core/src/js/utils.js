@@ -54,6 +54,47 @@ function parseFunctionFromExpression(expr, func) {
     return results;
 }
 
+// `*` is only part of a path at the start of a step, otherwise it's a multiplication.
+const INSTANCE_PATH_TOKEN =
+    /(?<![\w.-])instance\(\s*(?:"([^"]*)"|'([^']*)')\s*\)|"[^"]*"|'[^']*'|\/+(?:(?:[\w-]+::|@)?(?:[^\s/[\]()"',=<>!+|*:]+:)?\*|[^\s/[\]()"',=<>!+|*]*)|[^]/g;
+
+/**
+ * Removes paths that start with `instance('id')` from an expression. The predicates of
+ * these paths are kept, because they can refer to nodes in the primary instance.
+ *
+ * @static
+ * @param {string} expr - XPath expression
+ * @param {string} [primaryInstanceId] - ID of the primary instance, whose paths are kept
+ * @return {string} The expression without paths into secondary instances
+ */
+function stripSecondaryInstancePaths(expr, primaryInstanceId) {
+    // Whether the current position is in a path to remove, for each level of predicates.
+    const inPath = [false];
+
+    return expr.replace(INSTANCE_PATH_TOKEN, (token, id1, id2) => {
+        const level = inPath.length - 1;
+        const id = id1 ?? id2;
+
+        if (id !== undefined) {
+            inPath[level] = id !== primaryInstanceId;
+        } else if (token === '[') {
+            inPath.push(false);
+
+            return token;
+        } else if (token === ']') {
+            if (level > 0) {
+                inPath.pop();
+            }
+
+            return token;
+        } else if (!token.startsWith('/')) {
+            inPath[level] = false;
+        }
+
+        return inPath[level] ? '' : token;
+    });
+}
+
 /**
  * @static
  * @param {string} str - original string
@@ -350,6 +391,7 @@ function encodeHtmlEntities(text) {
 export {
     parseFunctionFromExpression,
     stripQuotes,
+    stripSecondaryInstancePaths,
     getFilename,
     isNumber,
     readCookie,
