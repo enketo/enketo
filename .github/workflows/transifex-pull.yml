@@ -10,6 +10,9 @@ on:
     workflow_dispatch: {}
 
 jobs:
+    resolve-actor:
+        uses: ./.github/workflows/resolve-actor.yml
+
     pull-translations:
         runs-on: ubuntu-latest
         permissions:
@@ -56,11 +59,15 @@ jobs:
             content: ':check: New translations pulled from Transifex - [check for an open PR](${{ github.server_url }}/${{ github.repository }}/pulls)'
 
     notify-failure:
-        needs: pull-translations
-        if: failure()
+        needs:
+            - resolve-actor
+            - pull-translations
+        # Don't report when only resolve-actor failed
+        if: failure() && needs.pull-translations.result == 'failure'
         uses: ./.github/workflows/zulip.yml
         secrets: inherit
         with:
             topic: 'Transifex automation'
             stream: 'Enketo'
-            content: ':warning: [Transifex pull run #${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) failed'
+            # No `@*devs*` fallback on purpose, unknown actor means no ping
+            content: ':warning: ${{ needs.resolve-actor.outputs.mention }} [Transifex pull run #${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) failed'
